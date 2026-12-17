@@ -27,14 +27,12 @@ class AboutPageTests(TestCase):
         self.assertIn("data-print", content)
         self.assertNotIn("onclick", content)
 
-    def test_not_in_menu_for_signed_in_users(self):
-        # The flyer belongs to the visitors' part of the site.
+    def test_linked_in_header_and_footer_for_signed_in_users(self):
         user = get_user_model().objects.create_user(username="jan", password="StrongPass!2026")
         self.client.force_login(user)
         content = self.client.get(reverse("core:field_list")).content.decode()
 
-        self.assertNotIn(f'href="{reverse("core:about")}"', content)
-        # Still open for them by its address.
+        self.assertEqual(content.count(f'href="{reverse("core:about")}"'), 2)
         self.assertEqual(self.client.get(reverse("core:about")).status_code, 200)
 
     def test_landing_page_has_a_flyer_section(self):
