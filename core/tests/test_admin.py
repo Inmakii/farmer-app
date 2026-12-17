@@ -21,7 +21,7 @@ class AdminPanelTests(TestCase):
         self.crop = Crop.objects.create(name="Pszenica")
         self.field = Field.objects.create(
             owner=self.farmer, name="Pole Północne", area_ha=Decimal("1234.50"),
-            soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.ADDRESS,
+            soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.PARCEL,
         )
         self.cultivation = Cultivation.objects.create(
             field=self.field, crop=self.crop, season_year=2026, status=Cultivation.Status.ACTIVE,
@@ -205,7 +205,7 @@ class AdminPanelTests(TestCase):
         self.assertContains(response, 'href="#i-map"')
         self.assertNotContains(response, "do zmiany")
         # The name cell says where the field is.
-        self.assertContains(response, '<span class="fa-sub">Adres</span>', html=True)
+        self.assertContains(response, '<span class="fa-sub">Identyfikator działki</span>', html=True)
         filtered = self.client.get(
             reverse("admin:core_field_changelist"), {"soil_type__exact": Field.SoilType.SANDY}
         )
@@ -261,8 +261,8 @@ class AdminPanelTests(TestCase):
         url = reverse("admin:core_field_change", args=[self.field.pk])
         response = self.client.post(url, {
             "owner": self.farmer.pk, "name": "Pole Północne nowe", "area_ha": "1234.50",
-            "soil_type": Field.SoilType.LOAMY, "location_method": Field.LocationMethod.ADDRESS,
-            "address": "Polna 1", "parcel_identifier": "", "latitude": "", "longitude": "",
+            "soil_type": Field.SoilType.LOAMY, "location_method": Field.LocationMethod.PARCEL,
+            "parcel_identifier": "Polna 1", "latitude": "", "longitude": "",
             "description": "",
             "cultivations-TOTAL_FORMS": "1", "cultivations-INITIAL_FORMS": "1",
             "cultivations-MIN_NUM_FORMS": "0", "cultivations-MAX_NUM_FORMS": "1000",

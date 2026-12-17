@@ -232,25 +232,6 @@
         }
     }
 
-    // Account deletion: the delete button stays off until the confirmation word
-    // is typed (letter case does not matter). The server checks it again.
-    function initConfirmWord() {
-        var inputs = document.querySelectorAll("input[data-confirm-word]");
-        Array.prototype.forEach.call(inputs, function (input) {
-            var button = input.form && input.form.querySelector("[data-confirm-submit]");
-            if (!button) {
-                return;
-            }
-            var word = input.getAttribute("data-confirm-word").toUpperCase();
-            function update() {
-                button.disabled = input.value.trim().toUpperCase() !== word;
-            }
-            input.addEventListener("input", update);
-            window.addEventListener("pageshow", update);
-            update();
-        });
-    }
-
     // "Print or save as PDF" buttons (the flyer page).
     function initPrintButtons() {
         Array.prototype.forEach.call(document.querySelectorAll("[data-print]"), function (button) {
@@ -266,7 +247,6 @@
         initBusyForms();
         initLocationFields();
         initGeoHints();
-        initConfirmWord();
     }
 
     if (document.readyState === "loading") {

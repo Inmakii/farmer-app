@@ -38,15 +38,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="filter">
-                    <label for="id_crop_filter">{% translate "Crop type" %}</label>
-                    <select id="id_crop_filter" name="crop">
-                        <option value="">{% translate "All" %}</option>
-                        {% for crop in crops %}
-                            <option value="{{ crop.pk }}"{% if selected_crop == crop.pk|stringformat:"s" %} selected{% endif %}>{{ crop.name }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
+                {% include "core/partials/crop_filters.html" %}
                 <div class="filter">
                     <label for="id_status_filter">{% translate "Status" %}</label>
                     <select id="id_status_filter" name="status">
@@ -77,6 +69,7 @@
                                 <a class="record-title" href="{% url 'core:cultivation_detail' cultivation.pk %}">{{ cultivation.crop.name }}</a>
                                 <p class="record-meta">
                                     <span>{{ cultivation.field.name }}</span>
+                                    <span>{{ cultivation.crop.get_category_display }}</span>
                                     {% if cultivation.sowing_date %}<span>{% blocktranslate with date=cultivation.sowing_date|date:"d.m.Y" %}sown {{ date }}{% endblocktranslate %}</span>{% endif %}
                                 </p>
                             </div>

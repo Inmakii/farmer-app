@@ -28,6 +28,7 @@ def _row(obj, skip=()):
 def _cultivation(cultivation):
     data = _row(cultivation)
     data["crop"] = cultivation.crop.name
+    data["crop_group"] = str(cultivation.crop.get_category_display())
     data["works"] = [_row(work) for work in cultivation.works.all()]
     data["sprayings"] = [_row(spraying) for spraying in cultivation.sprayings.all()]
     data["harvests"] = [_row(harvest) for harvest in cultivation.harvests.all()]
@@ -85,7 +86,7 @@ def export_user_data(user):
         "activity": {
             "kept_for_days": settings.ACTIVITY_RETENTION_DAYS,
             "entries": [
-                _row(entry, skip=("id",)) for entry in activity.order_by("-created_at", "-pk")
+                _row(entry, skip=("id", "deleted_user_id")) for entry in activity.order_by("-created_at", "-pk")
             ],
         },
     }

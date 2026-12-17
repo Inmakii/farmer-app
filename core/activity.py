@@ -152,10 +152,14 @@ class RequestLogMiddleware:
 
         if request.method in ("HEAD", "OPTIONS") or request.path.startswith(NO_STORE_PREFIXES):
             return
-        if user is None and not username:
+        # Set by AccountDeleteView: the request that deleted the account is kept,
+        # anonymised like the rest of that account's trail.
+        deleted_user_id = getattr(request, "_log_deleted_user_id", None)
+        if user is None and not username and deleted_user_id is None:
             return  # anonymous visitors are only in the server log
         store_activity(
-            user=user, username=username, request_id=request.request_id,
+            user=user, username=username, deleted_user_id=deleted_user_id,
+            request_id=request.request_id,
             method=request.method[:8], path=request.get_full_path()[:500],
             view_name=view_name, status=response.status_code, duration_ms=duration_ms,
             form_errors=form_errors, error=error,

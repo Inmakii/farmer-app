@@ -14,7 +14,7 @@ class HarvestCrudTests(TestCase):
         users = get_user_model()
         self.owner = users.objects.create_user(username="harvester", password="StrongPass!2026")
         self.other = users.objects.create_user(username="other_harvester", password="StrongPass!2026")
-        self.field = Field.objects.create(owner=self.owner, name="Moje Pole Zbiorów", area_ha=Decimal("9.00"), soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.ADDRESS, address="Toruń")
+        self.field = Field.objects.create(owner=self.owner, name="Moje Pole Zbiorów", area_ha=Decimal("9.00"), soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.PARCEL, parcel_identifier="Toruń")
         self.other_field = Field.objects.create(owner=self.other, name="Cudze Pole Zbiorów", area_ha=Decimal("8.00"), soil_type=Field.SoilType.SANDY, location_method=Field.LocationMethod.PARCEL, parcel_identifier="HAR-2")
         self.crop = Crop.objects.create(name="Pszenica zbiorowa")
         self.other_crop = Crop.objects.create(name="Kukurydza zbiorowa")

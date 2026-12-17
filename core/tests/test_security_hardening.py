@@ -423,8 +423,8 @@ class ExistingProtectionTests(TestCase):
             name="Cudze pole",
             area_ha=Decimal("1.00"),
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Toruń",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Toruń",
         )
 
     def tearDown(self):

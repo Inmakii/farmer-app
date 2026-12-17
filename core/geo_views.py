@@ -1,9 +1,12 @@
-"""JSON hints for the field form: localities, streets and house numbers.
+"""JSON hints for the field form: localities, place search and the parcel under a
+point on the map (with its outline and area).
 
 The browser only talks to this site (the Content Security Policy allows no other
 hosts); these views ask the external services through core.services.geodata.
 Only signed-in users can use them, with a per-user limit of requests.
 """
+
+import math
 
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -43,18 +46,23 @@ class LocalityHintView(GeoHintView):
         return geodata.search_localities(params.get("q", ""))
 
 
-class StreetHintView(GeoHintView):
-    def lookup(self, params):
-        return geodata.search_streets(params.get("sym", ""), params.get("q", ""))
-
-
-class HouseNumberHintView(GeoHintView):
-    def lookup(self, params):
-        return geodata.list_house_numbers(params.get("sym", ""), params.get("sym_ul", ""))
-
-
 class PlaceSearchView(GeoHintView):
-    """Centre point for the map in the field form (address or locality)."""
+    """Centre point for the map in the field form (a place or a locality)."""
 
     def lookup(self, params):
         return geodata.search_place(params.get("q", ""))
+
+
+class ParcelAtPointView(GeoHintView):
+    """The cadastral parcel under the point clicked on the map: id, outline, area."""
+
+    def lookup(self, params):
+        try:
+            latitude = float(params.get("lat", ""))
+            longitude = float(params.get("lng", ""))
+        except ValueError:
+            return []
+        if not (math.isfinite(latitude) and math.isfinite(longitude)):
+            return []
+        parcel = geodata.get_parcel_at(latitude, longitude)
+        return [parcel] if parcel else []

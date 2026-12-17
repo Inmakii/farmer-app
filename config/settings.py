@@ -423,7 +423,7 @@ ACTIVITY_RETENTION_DAYS = _env_non_negative_int("ACTIVITY_RETENTION_DAYS", 30)
 # Privacy policy (core/templates/core/privacy/). The version is the date of the
 # current text; it is saved with each user's acceptance at sign-up. Change it
 # when the policy text changes in a way users should know about.
-PRIVACY_POLICY_VERSION = "2026-11-25"
+PRIVACY_POLICY_VERSION = "2026-12-10"
 # Who runs the site (the data controller) and the contact for data questions.
 # Empty values make the policy point to the in-app "Report a problem" form.
 PRIVACY_CONTROLLER = os.getenv("PRIVACY_CONTROLLER", "").strip()

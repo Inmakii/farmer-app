@@ -3,7 +3,7 @@ from django.views.decorators.csrf import csrf_exempt
 
 from .activity import client_error_view
 
-from .geo_views import HouseNumberHintView, LocalityHintView, PlaceSearchView, StreetHintView
+from .geo_views import LocalityHintView, ParcelAtPointView, PlaceSearchView
 from .views import (
     AboutView,
     DataExportView,
@@ -134,9 +134,8 @@ urlpatterns = [
     ),
     # Address hints for the field form (JSON).
     path("geo/localities/", LocalityHintView.as_view(), name="geo_localities"),
-    path("geo/streets/", StreetHintView.as_view(), name="geo_streets"),
-    path("geo/numbers/", HouseNumberHintView.as_view(), name="geo_numbers"),
     path("geo/place/", PlaceSearchView.as_view(), name="geo_place"),
+    path("geo/parcel-at/", ParcelAtPointView.as_view(), name="geo_parcel_at"),
     # JavaScript errors from the browser (sendBeacon, no CSRF token; only logged).
     path("log/client/", csrf_exempt(client_error_view), name="client_error"),
 ]

@@ -176,6 +176,22 @@
     </div>
 </section>
 
+{# ---------- Flyer (for visitors) ---------- #}
+<section class="landing-section" id="ulotka" aria-labelledby="flyer-title">
+    <div class="wrap split">
+        <div>
+            <p class="kicker">{% translate "Flyer" %}</p>
+            <h2 id="flyer-title">{% translate "Everything on two A4 sheets." %}</h2>
+        </div>
+        <div class="flyer-teaser">
+            <p>{% translate "What the app does, how to start, who made it and what comes next. Print it or save it as a PDF and pass it on." %}</p>
+            <a class="button button-secondary" href="{% url 'core:about' %}">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-printer"/></svg>{% translate "Open the flyer" %}
+            </a>
+        </div>
+    </div>
+</section>
+
 {# ---------- Call to action ---------- #}
 <section class="closing" aria-labelledby="closing-title">
     <div class="wrap">

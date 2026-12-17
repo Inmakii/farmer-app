@@ -13,15 +13,13 @@
         <div>
             <p class="kicker">{% translate "Field" %}</p>
             <h1>{% if field %}{% translate "Edit field" %}{% else %}{% translate "Add field" %}{% endif %}</h1>
-            <p class="page-head-lead">{% translate "A name, area and soil are enough. Add a parcel, address or coordinates if you want to find the field more easily." %}</p>
+            <p class="page-head-lead">{% translate "A name, area and soil are enough. Mark the field on the map or give its parcel if you want to find it more easily." %}</p>
         </div>
     </header>
 
     <div class="sheet app-form">
         <form method="post" data-busy-form
-              data-geo-localities="{% url 'core:geo_localities' %}"
-              data-geo-streets="{% url 'core:geo_streets' %}"
-              data-geo-numbers="{% url 'core:geo_numbers' %}">
+              data-geo-localities="{% url 'core:geo_localities' %}">
             {% csrf_token %}
             {% if form.non_field_errors %}
                 <div class="form-alert" role="alert">
@@ -35,7 +33,7 @@
                 {% include "core/partials/form_field.html" %}
                 {% if field.name == "longitude" %}</div>{% include "core/partials/field_map.html" with mode="pick" %}{% endif %}
             {% endfor %}
-            <p class="field-hint">{% translate "Address and parcel hints: Adresy.app (PRG register) and ULDK by GUGiK. Map: OpenStreetMap and the GUGiK orthophoto." %}</p>
+            <p class="field-hint">{% translate "Locality and parcel hints: Adresy.app (PRG register) and ULDK by GUGiK. Map: OpenStreetMap and the GUGiK orthophoto." %}</p>
             <div class="form-actions">
                 <button class="button" type="submit" data-busy-label="{% translate "Saving…" %}">{% translate "Save" %}</button>
                 {% if field %}

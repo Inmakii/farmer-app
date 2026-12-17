@@ -70,7 +70,6 @@
                     <a href="{% url 'core:spraying_list' %}"{% if nav_section == "spraying" %} aria-current="page"{% endif %}>{% translate "Sprayings" %}</a>
                     <a href="{% url 'core:harvest_list' %}"{% if nav_section == "harvest" %} aria-current="page"{% endif %}>{% translate "Harvests" %}</a>
                     <a href="{% url 'core:report_dashboard' %}"{% if nav_section == "report" %} aria-current="page"{% endif %}>{% translate "Reports" %}</a>
-                    <a href="{% url 'core:about' %}"{% if nav_section == "about" %} aria-current="page"{% endif %}>{% translate "About the app" %}</a>
                 </div>
                 {% endif %}
                 <div class="nav-tools">
@@ -142,8 +141,11 @@
             <p>
                 Farmer App <span aria-hidden="true">·</span> {% translate "Manage your farm in one place" %}
                 <span aria-hidden="true">·</span>
-                <a href="{% url 'core:about' %}">{% translate "About the app" %}</a>
-                <span aria-hidden="true">·</span>
+                {% if not user.is_authenticated %}
+                    {# The flyer is for visitors; signed-in users already know the app. #}
+                    <a href="{% url 'core:about' %}">{% translate "About the app" %}</a>
+                    <span aria-hidden="true">·</span>
+                {% endif %}
                 <a href="{% url 'core:privacy' %}">{% translate "Privacy policy" %}</a>
                 {% if user.is_authenticated %}
                     <span aria-hidden="true">·</span>

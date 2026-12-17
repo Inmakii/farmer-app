@@ -309,35 +309,64 @@ def get_field_report(field, season_year=None):
     }
 
 
-def get_user_report(user, field=None, season_year=None):
-    """Return a report built only from the given user's fields."""
+def get_user_report(user, field=None, season_year=None, crop_group=None, crop=None):
+    """Return a report built only from the given user's fields.
 
-    queryset = Cultivation.objects.filter(
-        field__owner=user
-    )
+    crop_group (a Crop.Category value) and crop (a Crop) narrow it down to one
+    kind of plant; the field count then covers only fields where it was grown.
+    """
 
-    fields = Field.objects.filter(
-        owner=user
-    )
+    queryset = Cultivation.objects.filter(field__owner=user)
+    fields = Field.objects.filter(owner=user)
 
     if field is not None:
-        queryset = queryset.filter(
-            field=field
-        )
-        fields = fields.filter(
-            pk=field.pk
-        )
-
+        queryset = queryset.filter(field=field)
+        fields = fields.filter(pk=field.pk)
     if season_year is not None:
-        queryset = queryset.filter(
-            season_year=season_year
-        )
+        queryset = queryset.filter(season_year=season_year)
+    if crop_group:
+        queryset = queryset.filter(crop__category=crop_group)
+    if crop is not None:
+        queryset = queryset.filter(crop=crop)
+    if crop_group or crop is not None:
+        fields = fields.filter(pk__in=queryset.values("field_id"))
 
     totals = calculate_totals(queryset)
-
     totals["field_count"] = fields.count()
+    cultivation_reports = get_cultivation_reports(queryset)
 
     return {
         "totals": totals,
-        "cultivation_reports": get_cultivation_reports(queryset),
+        "cultivation_reports": cultivation_reports,
+        "crop_summaries": summarize_by_crop(cultivation_reports),
     }
+
+
+def summarize_by_crop(cultivation_reports):
+    """Totals per crop (plant), from the per-cultivation reports.
+
+    The area is the sum of the field areas of its cultivations, so a field used
+    for the same crop in two seasons counts twice, as two harvests of that area.
+    """
+    by_crop = {}
+    for item in cultivation_reports:
+        crop = item["cultivation"].crop
+        row = by_crop.setdefault(crop.pk, {
+            "crop": crop,
+            "cultivation_count": 0,
+            "area_ha": ZERO,
+            "total_quantity_kg": ZERO,
+            "total_costs": ZERO,
+            "total_revenue": ZERO,
+            "profit": ZERO,
+        })
+        row["cultivation_count"] += 1
+        row["area_ha"] += item["cultivation"].field.area_ha or ZERO
+        for key in ("total_quantity_kg", "total_costs", "total_revenue", "profit"):
+            row[key] += item[key]
+    rows = sorted(by_crop.values(), key=lambda row: row["crop"].name.casefold())
+    for row in rows:
+        row["yield_kg_per_ha"] = (
+            row["total_quantity_kg"] / row["area_ha"] if row["area_ha"] > ZERO else ZERO
+        )
+    return rows

@@ -231,16 +231,16 @@ class SeedDemoDataCommandTests(TestCase):
             name=demo_spec["values"]["name"],
             area_ha="99.00",
             soil_type=Field.SoilType.PEAT,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Adres użytkownika",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Adres użytkownika",
         )
         real_field = Field.objects.create(
             owner=self.user,
             name="Pole Północne",
             area_ha="3.00",
             soil_type=Field.SoilType.CLAY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Prawdziwe pole",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Prawdziwe pole",
         )
 
         output, errors = self.run_command()
@@ -249,9 +249,9 @@ class SeedDemoDataCommandTests(TestCase):
         real_field.refresh_from_db()
         self.assertEqual(str(user_field.area_ha), "99.00")
         self.assertEqual(user_field.soil_type, Field.SoilType.PEAT)
-        self.assertEqual(user_field.address, "Adres użytkownika")
+        self.assertEqual(user_field.parcel_identifier, "Adres użytkownika")
         self.assertFalse(user_field.cultivations.exists())
-        self.assertEqual(real_field.address, "Prawdziwe pole")
+        self.assertEqual(real_field.parcel_identifier, "Prawdziwe pole")
         self.assertIn("Pominięto (pole rolne)", errors)
 
         skipped = {model: 0 for model in SUMMARY_MODELS}

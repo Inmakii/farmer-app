@@ -11,9 +11,9 @@ W sprawach danych osobowych napisz {% if contact_email %}na adres <a href="mailt
     <thead><tr><th scope="col">Dane</th><th scope="col">Po co</th><th scope="col">Jak długo</th></tr></thead>
     <tbody>
         <tr><td>Konto: login, imię, nazwisko, adres e-mail, hasło (tylko w postaci zaszyfrowanego skrótu), data rejestracji i ostatniego logowania</td><td>założenie konta i logowanie</td><td>do usunięcia konta</td></tr>
-        <tr><td>Dane gospodarstwa: pola (nazwa, powierzchnia, gleba, adres, współrzędne, numer działki), uprawy, prace, opryski, zbiory, koszty i przychody</td><td>działanie aplikacji – to Twój notatnik</td><td>do usunięcia przez Ciebie lub usunięcia konta</td></tr>
+        <tr><td>Dane gospodarstwa: pola (nazwa, powierzchnia, gleba, punkt i obrys na mapie, numer działki; dokładnego adresu nie zapisujemy), uprawy, prace, opryski, zbiory, koszty i przychody</td><td>działanie aplikacji – to Twój notatnik</td><td>do usunięcia przez Ciebie lub usunięcia konta</td></tr>
         <tr><td>Zgłoszenia błędów z opisem i załącznikami (zrzuty ekranu, PDF)</td><td>rozwiązanie zgłoszonego problemu</td><td>do usunięcia konta</td></tr>
-        <tr><td>Dziennik aktywności: czas, otwarta strona lub wysłany formularz, kod żądania, wynik i nazwy pól z błędami; przy logowaniu także wpisany login</td><td>znalezienie przyczyny błędu, który zgłosisz, i ochrona przed włamaniem</td><td>{{ retention_days }} dni, potem usuwany automatycznie</td></tr>
+        <tr><td>Dziennik aktywności: czas, otwarta strona lub wysłany formularz, kod żądania, wynik i nazwy pól z błędami; przy logowaniu także wpisany login</td><td>znalezienie przyczyny błędu, który zgłosisz, i ochrona przed włamaniem</td><td>{{ retention_days }} dni, potem usuwany automatycznie; po usunięciu konta wpisy zostają do tego czasu bez loginu i bez powiązania z kontem (tylko dawny numer konta)</td></tr>
         <tr><td>Logi serwera: te same informacje co wyżej oraz adres IP</td><td>bezpieczeństwo i diagnozowanie awarii</td><td>krótko, według ustawień dostawcy hostingu</td></tr>
         <tr><td>Potwierdzenie zapoznania się z tą polityką (wersja i data)</td><td>wykazanie zgodności z RODO</td><td>do usunięcia konta</td></tr>
     </tbody>
@@ -34,7 +34,7 @@ W sprawach danych osobowych napisz {% if contact_email %}na adres <a href="mailt
     <li><strong>TiDB Cloud (PingCAP)</strong> – baza danych (AWS, Frankfurt, UE).</li>
 </ul>
 <p>Firmy te mają siedziby poza UE; ewentualne przekazanie danych odbywa się na podstawie mechanizmów przewidzianych w RODO, takich jak standardowe klauzule umowne.</p>
-<p>Przy dodawaniu pola korzystamy z publicznych usług map i adresów. Serwer wysyła do <strong>Adresy.app</strong> i <strong>ULDK GUGiK</strong> tylko wpisany tekst adresu lub numer działki, bez danych o Tobie. Fragmenty mapy Twoja przeglądarka pobiera bezpośrednio z <strong>OpenStreetMap</strong> i <strong>Geoportalu GUGiK</strong>, więc te serwisy widzą Twój adres IP i oglądany obszar. Czcionki i pozostałe pliki strony pochodzą z naszego serwera.</p>
+<p>Przy dodawaniu pola korzystamy z publicznych usług map i rejestrów. Serwer wysyła do <strong>Adresy.app</strong> tylko wpisaną nazwę miejscowości lub miejsca (żeby przesunąć mapę), a do <strong>ULDK GUGiK</strong> numer działki albo współrzędne klikniętego punktu – bez danych o Tobie. Fragmenty mapy Twoja przeglądarka pobiera bezpośrednio z <strong>OpenStreetMap</strong> i <strong>Geoportalu GUGiK</strong>, więc te serwisy widzą Twój adres IP i oglądany obszar. Czcionki i pozostałe pliki strony pochodzą z naszego serwera.</p>
 
 <h2>5. Pliki cookie i pamięć przeglądarki</h2>
 <p>Używamy wyłącznie niezbędnych plików cookie, które nie wymagają zgody:</p>
@@ -50,7 +50,7 @@ W sprawach danych osobowych napisz {% if contact_email %}na adres <a href="mailt
 <ul>
     <li><strong>Dostęp do danych i ich przeniesienie</strong> – <a href="{% url 'core:data_export' %}">pobierz wszystkie swoje dane</a> w pliku JSON (w profilu: „Pobierz moje dane”).</li>
     <li><strong>Sprostowanie</strong> – zmień dane w <a href="{% url 'core:profile_edit' %}">edycji profilu</a>, a dane gospodarstwa na ich stronach.</li>
-    <li><strong>Usunięcie („prawo do bycia zapomnianym”)</strong> – <a href="{% url 'core:account_delete' %}">usuń konto</a>; usuwamy je od razu razem ze wszystkimi danymi i dziennikiem aktywności.</li>
+    <li><strong>Usunięcie („prawo do bycia zapomnianym”)</strong> – <a href="{% url 'core:account_delete' %}">usuń konto</a>; usuwamy je od razu razem ze wszystkimi danymi. Dziennik aktywności zostaje zanonimizowany (bez loginu, imienia i e-maila) i znika automatycznie po {{ retention_days }} dniach.</li>
     <li><strong>Ograniczenie przetwarzania i sprzeciw</strong> – napisz do nas (punkt 1).</li>
     <li><strong>Skarga</strong> – możesz ją złożyć do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa, <a href="https://uodo.gov.pl" rel="noopener">uodo.gov.pl</a>).</li>
 </ul>

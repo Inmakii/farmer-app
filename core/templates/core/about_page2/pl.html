@@ -1,0 +1,69 @@
+{# Flyer page 2 in Polish: the team, the problem and its solution, the technology and what comes next. #}
+{# Keep pl.html, uk.html and en.html in step; one A4 sheet (check the print preview). #}
+<header class="flyer-top flyer-top-small">
+    <p class="flyer-brand"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-wheat"/></svg><span translate="no">Farmer App</span></p>
+    <p class="flyer-kicker">O projekcie</p>
+    <h2 class="flyer-title">Kto, co i <em>dlaczego</em>.</h2>
+</header>
+
+<section class="flyer-section">
+    <h3>Zespół</h3>
+    <ul class="flyer-team">
+        <li><strong>Daniil Stavytskyi</strong><span>Frontend i projekt interfejsu: wygląd, mapa pól, tryb ciemny, wersja na telefon</span></li>
+        <li><strong>Tsimafei Zelianeuski</strong><span>Baza danych: model danych, migracje, opis bazy danych</span></li>
+        <li><strong>Dzmitry Marchuk</strong><span>Backend: Django, logika aplikacji, raporty, bezpieczeństwo i RODO</span></li>
+        <li><strong>Damir Sołtysiak</strong><span>Tester oprogramowania: testy automatyczne i ręczne, zgłaszanie błędów</span></li>
+    </ul>
+</section>
+
+<div class="flyer-columns">
+    <section class="flyer-section">
+        <h3>Problem</h3>
+        <ul class="flyer-list">
+            <li>Małe gospodarstwa prowadzą zapisy w zeszycie albo w Excelu, a koszty są rozproszone po paragonach</li>
+            <li>Rolnik nie wie, które pole i która uprawa naprawdę się opłaca</li>
+            <li>Opryski trzeba ewidencjonować, a zeszyt łatwo zgubić</li>
+            <li>Powierzchnię pola trzeba odczytać z dokumentów albo zmierzyć samemu</li>
+        </ul>
+    </section>
+    <section class="flyer-section">
+        <h3>Rozwiązanie</h3>
+        <ul class="flyer-list">
+            <li>Jedna aplikacja w przeglądarce: pola, uprawy, prace, opryski i zbiory z kosztami</li>
+            <li>Raporty liczą zysk każdego pola, uprawy i rośliny bez kalkulatora</li>
+            <li>Pole klikasz na mapie: działka i jej powierzchnia przychodzą z rejestru GUGiK</li>
+            <li>Dane widzi tylko właściciel; zgodnie z RODO można je pobrać albo usunąć</li>
+        </ul>
+    </section>
+</div>
+
+<section class="flyer-section">
+    <h3>Stos technologiczny</h3>
+    <ul class="flyer-stack">
+        <li><strong>Backend</strong><span>Python 3, Django 6, Django REST Framework, JWT</span></li>
+        <li><strong>Baza danych</strong><span>MySQL / TiDB Cloud (zgodna z MySQL)</span></li>
+        <li><strong>Frontend</strong><span>HTML, CSS, JavaScript bez frameworka, motyw jasny i ciemny</span></li>
+        <li><strong>Mapy i dane</strong><span>Leaflet, OpenStreetMap, ortofotomapa i ULDK GUGiK, Adresy.app (PRG)</span></li>
+        <li><strong>Wdrożenie</strong><span>Docker, Gunicorn, WhiteNoise, Render, HTTPS</span></li>
+        <li><strong>Jakość</strong><span>Ponad 550 testów automatycznych; 3 języki: polski, ukraiński, angielski</span></li>
+    </ul>
+</section>
+
+<section class="flyer-section">
+    <h3>Możliwości przyszłego rozwoju</h3>
+    <ul class="flyer-future">
+        <li>Aplikacja na telefon działająca w polu bez internetu</li>
+        <li>Pogoda i przypomnienia o terminach zabiegów i okresach karencji</li>
+        <li>Ewidencja zabiegów ochrony roślin gotowa do wydruku na kontrolę</li>
+        <li>Import działek z wniosku o dopłaty (ARiMR)</li>
+        <li>Wspólne konto gospodarstwa z rolami dla kilku osób</li>
+        <li>Magazyn nawozów i środków ochrony roślin</li>
+        <li>Podpowiedzi płodozmianu na podstawie historii pola</li>
+        <li>Zdjęcia satelitarne (Sentinel-2) i mapa kondycji roślin</li>
+    </ul>
+</section>
+
+<footer class="flyer-bottom flyer-bottom-small">
+    <p class="flyer-small">Farmer App – projekt edukacyjny · strona 2 z 2</p>
+    <p class="flyer-url">{{ site_host }}</p>
+</footer>

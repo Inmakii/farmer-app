@@ -14,7 +14,7 @@ class FinalSecurityIntegrationTests(TestCase):
         self.owner = users.objects.create_user(username="integration_owner", password="StrongPass!2026")
         self.other = users.objects.create_user(username="integration_other", password="StrongPass!2026")
         self.crop = Crop.objects.create(name="Uprawa integracyjna")
-        self.field = Field.objects.create(owner=self.owner, name="Pole integracyjne", area_ha=Decimal("10.00"), soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.ADDRESS)
+        self.field = Field.objects.create(owner=self.owner, name="Pole integracyjne", area_ha=Decimal("10.00"), soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.PARCEL)
         self.other_field = Field.objects.create(owner=self.other, name="Cudze pole integracyjne", area_ha=Decimal("7.00"), soil_type=Field.SoilType.SANDY, location_method=Field.LocationMethod.PARCEL)
         self.cultivation = Cultivation.objects.create(field=self.field, crop=self.crop, season_year=2026, status=Cultivation.Status.ACTIVE)
         self.other_cultivation = Cultivation.objects.create(field=self.other_field, crop=self.crop, season_year=2026, status=Cultivation.Status.ACTIVE)

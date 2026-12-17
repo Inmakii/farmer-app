@@ -1,0 +1,69 @@
+{# Flyer page 2 in Ukrainian: the team, the problem and its solution, the technology and what comes next. #}
+{# Keep pl.html, uk.html and en.html in step; one A4 sheet (check the print preview). #}
+<header class="flyer-top flyer-top-small">
+    <p class="flyer-brand"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-wheat"/></svg><span translate="no">Farmer App</span></p>
+    <p class="flyer-kicker">Про проєкт</p>
+    <h2 class="flyer-title">Хто, що і <em>навіщо</em>.</h2>
+</header>
+
+<section class="flyer-section">
+    <h3>Команда</h3>
+    <ul class="flyer-team">
+        <li><strong>Daniil Stavytskyi</strong><span>Фронтенд і дизайн інтерфейсу: вигляд, карта полів, темна тема, версія для телефона</span></li>
+        <li><strong>Tsimafei Zelianeuski</strong><span>База даних: модель даних, міграції, опис бази даних</span></li>
+        <li><strong>Dzmitry Marchuk</strong><span>Бекенд: Django, логіка застосунку, звіти, безпека та RODO (GDPR)</span></li>
+        <li><strong>Damir Sołtysiak</strong><span>Тестувальник програмного забезпечення: автоматичні й ручні тести, звіти про помилки</span></li>
+    </ul>
+</section>
+
+<div class="flyer-columns">
+    <section class="flyer-section">
+        <h3>Проблема</h3>
+        <ul class="flyer-list">
+            <li>Малі господарства ведуть записи в зошиті або в Excel, а витрати розкидані по чеках</li>
+            <li>Фермер не знає, яке поле і яка культура справді окупаються</li>
+            <li>Обприскування треба обліковувати, а зошит легко загубити</li>
+            <li>Площу поля доводиться шукати в документах або міряти самому</li>
+        </ul>
+    </section>
+    <section class="flyer-section">
+        <h3>Рішення</h3>
+        <ul class="flyer-list">
+            <li>Один застосунок у браузері: поля, культури, роботи, обприскування й урожаї з витратами</li>
+            <li>Звіти рахують прибуток кожного поля, культури та рослини без калькулятора</li>
+            <li>Поле клацаєте на карті: ділянка та її площа приходять із реєстру GUGiK</li>
+            <li>Дані бачить лише власник; за RODO їх можна завантажити або видалити</li>
+        </ul>
+    </section>
+</div>
+
+<section class="flyer-section">
+    <h3>Технологічний стек</h3>
+    <ul class="flyer-stack">
+        <li><strong>Бекенд</strong><span>Python 3, Django 6, Django REST Framework, JWT</span></li>
+        <li><strong>База даних</strong><span>MySQL / TiDB Cloud (сумісна з MySQL)</span></li>
+        <li><strong>Фронтенд</strong><span>HTML, CSS, JavaScript без фреймворку, світла й темна тема</span></li>
+        <li><strong>Карти й дані</strong><span>Leaflet, OpenStreetMap, ортофотоплан і ULDK GUGiK, Adresy.app (PRG)</span></li>
+        <li><strong>Розгортання</strong><span>Docker, Gunicorn, WhiteNoise, Render, HTTPS</span></li>
+        <li><strong>Якість</strong><span>Понад 550 автоматичних тестів; 3 мови: польська, українська, англійська</span></li>
+    </ul>
+</section>
+
+<section class="flyer-section">
+    <h3>Можливості подальшого розвитку</h3>
+    <ul class="flyer-future">
+        <li>Застосунок для телефона, що працює в полі без інтернету</li>
+        <li>Погода й нагадування про строки обробок і періоди очікування</li>
+        <li>Журнал обробок засобами захисту рослин, готовий до друку для перевірки</li>
+        <li>Імпорт ділянок із заявки на доплати (ARiMR)</li>
+        <li>Спільний обліковий запис господарства з ролями для кількох людей</li>
+        <li>Склад добрив і засобів захисту рослин</li>
+        <li>Підказки сівозміни на основі історії поля</li>
+        <li>Супутникові знімки (Sentinel-2) і карта стану рослин</li>
+    </ul>
+</section>
+
+<footer class="flyer-bottom flyer-bottom-small">
+    <p class="flyer-small">Farmer App — навчальний проєкт · сторінка 2 з 2</p>
+    <p class="flyer-url">{{ site_host }}</p>
+</footer>

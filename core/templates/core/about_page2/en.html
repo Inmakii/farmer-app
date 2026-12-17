@@ -1,0 +1,69 @@
+{# Flyer page 2 in English: the team, the problem and its solution, the technology and what comes next. #}
+{# Keep pl.html, uk.html and en.html in step; one A4 sheet (check the print preview). #}
+<header class="flyer-top flyer-top-small">
+    <p class="flyer-brand"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-wheat"/></svg><span translate="no">Farmer App</span></p>
+    <p class="flyer-kicker">About the project</p>
+    <h2 class="flyer-title">Who, what and <em>why</em>.</h2>
+</header>
+
+<section class="flyer-section">
+    <h3>The team</h3>
+    <ul class="flyer-team">
+        <li><strong>Daniil Stavytskyi</strong><span>Frontend and interface design: look, field map, dark mode, phone layout</span></li>
+        <li><strong>Tsimafei Zelianeuski</strong><span>Database: data model, migrations, database description</span></li>
+        <li><strong>Dzmitry Marchuk</strong><span>Backend: Django, application logic, reports, security and GDPR</span></li>
+        <li><strong>Damir Sołtysiak</strong><span>Software tester: automated and manual tests, bug reports</span></li>
+    </ul>
+</section>
+
+<div class="flyer-columns">
+    <section class="flyer-section">
+        <h3>The problem</h3>
+        <ul class="flyer-list">
+            <li>Small farms keep records in a notebook or in Excel, and costs are scattered across receipts</li>
+            <li>The farmer does not know which field and which crop really pay off</li>
+            <li>Sprayings must be recorded, and a notebook is easy to lose</li>
+            <li>The area of a field has to be looked up in documents or measured by hand</li>
+        </ul>
+    </section>
+    <section class="flyer-section">
+        <h3>The solution</h3>
+        <ul class="flyer-list">
+            <li>One app in the browser: fields, cultivations, works, sprayings and harvests with their costs</li>
+            <li>Reports work out the profit of every field, cultivation and plant without a calculator</li>
+            <li>You click the field on a map: the parcel and its area come from the GUGiK register</li>
+            <li>Only the owner sees the data; under the GDPR it can be downloaded or deleted</li>
+        </ul>
+    </section>
+</div>
+
+<section class="flyer-section">
+    <h3>Technology stack</h3>
+    <ul class="flyer-stack">
+        <li><strong>Backend</strong><span>Python 3, Django 6, Django REST Framework, JWT</span></li>
+        <li><strong>Database</strong><span>MySQL / TiDB Cloud (MySQL-compatible)</span></li>
+        <li><strong>Frontend</strong><span>HTML, CSS, JavaScript without a framework, light and dark theme</span></li>
+        <li><strong>Maps and data</strong><span>Leaflet, OpenStreetMap, GUGiK orthophoto and ULDK, Adresy.app (PRG)</span></li>
+        <li><strong>Deployment</strong><span>Docker, Gunicorn, WhiteNoise, Render, HTTPS</span></li>
+        <li><strong>Quality</strong><span>Over 550 automated tests; 3 languages: Polish, Ukrainian, English</span></li>
+    </ul>
+</section>
+
+<section class="flyer-section">
+    <h3>Future development</h3>
+    <ul class="flyer-future">
+        <li>A phone app that works in the field without internet</li>
+        <li>Weather and reminders of treatment dates and pre-harvest intervals</li>
+        <li>A plant protection treatment record ready to print for inspections</li>
+        <li>Importing parcels from the subsidy application (ARiMR)</li>
+        <li>A shared farm account with roles for several people</li>
+        <li>A store of fertilisers and plant protection products</li>
+        <li>Crop rotation hints based on the field's history</li>
+        <li>Satellite images (Sentinel-2) and a crop condition map</li>
+    </ul>
+</section>
+
+<footer class="flyer-bottom flyer-bottom-small">
+    <p class="flyer-small">Farmer App – an educational project · page 2 of 2</p>
+    <p class="flyer-url">{{ site_host }}</p>
+</footer>

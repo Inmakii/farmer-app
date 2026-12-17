@@ -230,13 +230,60 @@ class PruneActivityTests(TestCase):
 
 
 class AccountDeleteActivityTests(TestCase):
-    def test_deleting_account_removes_activity_and_login_attempts(self):
+    """After an account is deleted its activity stays, anonymised, until pruned."""
+
+    def delete_account(self):
         user = get_user_model().objects.create_user(username="jan", password=PASSWORD)
+        number = user.pk
         self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
         self.client.post(reverse("core:login"), {"username": "jan", "password": "wrong"})
         self.client.force_login(user)
         self.client.get(reverse("core:field_list"))
+        self.client.post(reverse("core:account_delete"), {"password": PASSWORD})
+        return number
 
-        self.client.post(reverse("core:account_delete"), {"password": PASSWORD, "confirmation": "DELETE"})
+    def test_activity_is_anonymised_not_lost(self):
+        number = self.delete_account()
 
         self.assertFalse(UserActivity.objects.filter(username="jan").exists())
+        kept = UserActivity.objects.filter(deleted_user_id=number)
+        self.assertTrue(kept.exists())
+        self.assertFalse(kept.filter(user__isnull=False).exists())
+        self.assertFalse(kept.exclude(username="").exists())
+        # The failed login, the list visit and the deletion itself.
+        self.assertEqual(
+            set(kept.values_list("view_name", flat=True)),
+            {"core:login", "core:field_list", "core:account_delete"},
+        )
+
+    @override_settings(ACTIVITY_RETENTION_DAYS=30)
+    def test_anonymised_entries_are_pruned_like_others(self):
+        number = self.delete_account()
+        UserActivity.objects.filter(deleted_user_id=number).update(
+            created_at=timezone.now() - timedelta(days=31)
+        )
+
+        call_command("prune_activity", stdout=StringIO())
+
+        self.assertFalse(UserActivity.objects.filter(deleted_user_id=number).exists())
+
+    def test_prune_option_removes_deleted_accounts_at_once(self):
+        number = self.delete_account()
+        other = UserActivity.objects.create(request_id="keep", method="GET", path="/", status=200, username="x")
+
+        call_command("prune_activity", "--deleted-accounts", stdout=StringIO())
+
+        self.assertFalse(UserActivity.objects.filter(deleted_user_id=number).exists())
+        self.assertTrue(UserActivity.objects.filter(pk=other.pk).exists())
+
+    def test_admin_shows_and_filters_deleted_accounts(self):
+        number = self.delete_account()
+        admin_user = get_user_model().objects.create_superuser(username="boss", password=PASSWORD)
+        self.client.force_login(admin_user)
+
+        response = self.client.get(
+            reverse("admin:core_useractivity_changelist"), {"account": "deleted"}
+        )
+        self.assertContains(response, f"#{number}")
+        found = self.client.get(reverse("admin:core_useractivity_changelist"), {"q": f"#{number}"})
+        self.assertGreaterEqual(found.context["cl"].result_count, 3)

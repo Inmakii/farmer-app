@@ -2,34 +2,34 @@
 `manage.py seed_crops` (run on every start, see docker-entrypoint.sh).
 
 Names are stored as data in Polish, like the crops users add themselves.
-The description holds the crop group shown in the crop list.
+Each crop gets its group (Crop.Category), shown and filtered in the crop list.
 """
 
 CROP_GROUPS = {
-    "Zboża": (
+    "CEREALS": (
         "Pszenica", "Żyto", "Jęczmień", "Owies", "Pszenżyto", "Orkisz",
         "Gryka", "Proso", "Kukurydza", "Kukurydza na kiszonkę", "Sorgo",
     ),
-    "Rośliny oleiste": (
+    "OILSEEDS": (
         "Rzepak", "Rzepik", "Słonecznik", "Len oleisty", "Soja", "Gorczyca", "Mak",
     ),
-    "Rośliny strączkowe": (
+    "LEGUMES": (
         "Groch", "Bobik", "Łubin", "Fasola", "Wyka", "Soczewica",
     ),
-    "Okopowe i przemysłowe": (
+    "ROOT": (
         "Ziemniaki", "Burak cukrowy", "Burak pastewny", "Konopie włókniste",
         "Tytoń", "Chmiel",
     ),
-    "Rośliny pastewne": (
+    "FODDER": (
         "Lucerna", "Koniczyna", "Trawy na zielonkę", "Mieszanka zbożowo-strączkowa",
         "Łąka / pastwisko",
     ),
-    "Warzywa": (
+    "VEGETABLES": (
         "Marchew", "Cebula", "Czosnek", "Kapusta", "Kalafior", "Brokuł",
         "Pomidor", "Ogórek", "Papryka", "Pietruszka", "Seler", "Por",
         "Burak ćwikłowy", "Sałata", "Dynia", "Cukinia", "Szparagi",
     ),
-    "Owoce": (
+    "FRUIT": (
         "Truskawki", "Maliny", "Porzeczki", "Borówka amerykańska", "Aronia",
         "Jabłonie", "Grusze", "Śliwy", "Wiśnie", "Czereśnie",
     ),
@@ -37,5 +37,5 @@ CROP_GROUPS = {
 
 
 def catalog():
-    """(name, group) pairs of the whole catalog."""
+    """(name, Crop.Category value) pairs of the whole catalog."""
     return [(name, group) for group, names in CROP_GROUPS.items() for name in names]

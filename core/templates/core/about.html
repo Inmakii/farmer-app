@@ -9,7 +9,7 @@
         <div>
             <p class="kicker">{% translate "Flyer" %}</p>
             <h1>{% translate "About the app" %}</h1>
-            <p class="page-head-lead">{% translate "What Farmer App is and what it is for. The page fits on one A4 sheet, so you can print it or save it as a PDF." %}</p>
+            <p class="page-head-lead">{% translate "What Farmer App is, what it is for and who made it. Two A4 sheets, ready to print or to save as a PDF." %}</p>
         </div>
         <div class="page-actions">
             <button class="button" type="button" data-print>
@@ -19,7 +19,10 @@
     </header>
 
     {# A sheet of paper in its own light colours, the same on screen and on print. #}
-    <article class="flyer" aria-label="{% translate "Farmer App flyer" %}">
+    <article class="flyer" aria-label="{% translate "Farmer App flyer, page 1" %}">
         {% include flyer_text_template %}
+    </article>
+    <article class="flyer flyer-page2" aria-label="{% translate "Farmer App flyer, page 2: about the project" %}">
+        {% include flyer_page2_template %}
     </article>
 {% endblock %}

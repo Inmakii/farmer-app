@@ -16,8 +16,8 @@ def create_field(owner, name, **overrides):
         "name": name,
         "area_ha": Decimal("5.00"),
         "soil_type": Field.SoilType.LOAMY,
-        "location_method": Field.LocationMethod.ADDRESS,
-        "address": "Bydgoszcz",
+        "location_method": Field.LocationMethod.PARCEL,
+        "parcel_identifier": "Bydgoszcz",
     }
     values.update(overrides)
     return Field.objects.create(**values)
@@ -52,7 +52,7 @@ class FieldYearCardsTests(TestCase):
         self.wheat_2025 = Cultivation.objects.create(
             field=self.field, crop=self.wheat, season_year=2025, status=Cultivation.Status.COMPLETED
         )
-        self.empty_field = create_field(self.owner, "Pole Bez Upraw", address="Toruń")
+        self.empty_field = create_field(self.owner, "Pole Bez Upraw", parcel_identifier="Toruń")
 
         self.other_field = create_field(self.other, "Cudze Pole Sezonowe")
         Cultivation.objects.create(

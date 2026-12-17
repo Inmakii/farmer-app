@@ -6,7 +6,7 @@ Farmer App to studencka aplikacja internetowa dla właścicieli i osób zarządz
 
 - rejestracja, logowanie i bezpieczne wylogowanie przez POST;
 - profil użytkownika, edycja danych i zmiana hasła z zachowaniem sesji;
-- usunięcie konta ze wszystkimi danymi (prawo do bycia zapomnianym, RODO art. 17) po podaniu hasła i wpisaniu słowa „USUŃ”;
+- usunięcie konta ze wszystkimi danymi (prawo do bycia zapomnianym, RODO art. 17) po podaniu hasła (strona wyjaśnia, co zostanie usunięte, a co zostaje);
 - ulotka „O aplikacji” (`/about/`, PL/UK/EN): czym jest aplikacja i do czego służy, na jednej kartce A4 z przyciskiem „Drukuj lub zapisz jako PDF”; dostępna dla wszystkich, w menu po zalogowaniu i w stopce;
 - RODO: polityka prywatności (`/privacy/`, PL/UK/EN), wymagana akceptacja przy rejestracji (zapisywana z wersją i datą), pobranie wszystkich swoich danych w pliku JSON (RODO art. 15 i 20), czcionki serwowane lokalnie bez Google Fonts;
 - wybór położenia pola na mapie (OpenStreetMap i ortofotomapa GUGiK, Leaflet): wyszukiwanie adresu lub miejscowości, „Moja lokalizacja”, przeciągany znacznik; podgląd punktu na stronie pola i link do Map Google;
@@ -218,7 +218,7 @@ Każde żądanie dostaje krótki **kod żądania** (nagłówek `X-Request-ID`). 
 - błędy JavaScript z przeglądarki trafiają do logu jako `Browser error on ...` (`core/static/core/client-log.js`);
 - działania zalogowanych użytkowników zapisują się też w bazie (**Admin → Aktywność użytkowników**, wyszukiwanie po loginie, `#numer`, kodzie lub adresie); na stronie zgłoszenia błędu w adminie widać ostatnie 40 działań autora przed wysłaniem zgłoszenia;
 - nie zapisujemy wartości formularzy ani haseł, tylko nazwy pól z błędami; przy logowaniu zapisywany jest wpisany login;
-- aktywność starsza niż `ACTIVITY_RETENTION_DAYS` (domyślnie 30 dni) jest usuwana przez `python manage.py prune_activity` (uruchamiane przy każdym starcie), a przy usunięciu konta znika razem z nim;
+- aktywność starsza niż `ACTIVITY_RETENTION_DAYS` (domyślnie 30 dni) jest usuwana przez `python manage.py prune_activity` (uruchamiane przy każdym starcie), a po usunięciu konta zostaje zanonimizowana (bez loginu, tylko dawny numer konta w `deleted_user_id`) do końca tego okresu; `prune_activity --deleted-accounts` usuwa ją od razu;
 - poziom logów: `DJANGO_LOG_LEVEL` (domyślnie `INFO`).
 
 ## RODO

@@ -42,8 +42,8 @@ class UniqueConflictTests(TestCase):
             name="Pole Wschodnie",
             area_ha=Decimal("5.00"),
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Toruń, ul. Polna 2",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Toruń, ul. Polna 2",
         )
         self.wheat = Crop.objects.create(name="Pszenica")
         self.cultivation = Cultivation.objects.create(
@@ -58,9 +58,8 @@ class UniqueConflictTests(TestCase):
             "name": name,
             "area_ha": "3.50",
             "soil_type": Field.SoilType.SANDY,
-            "location_method": Field.LocationMethod.ADDRESS,
-            "address": "Toruń, ul. Leśna 5",
-            "parcel_identifier": "",
+            "location_method": Field.LocationMethod.PARCEL,
+            "parcel_identifier": "Toruń, ul. Leśna 5",
             "latitude": "",
             "longitude": "",
             "description": "",
@@ -87,8 +86,8 @@ class UniqueConflictTests(TestCase):
             name="Pole Zachodnie",
             area_ha=Decimal("2.00"),
             soil_type=Field.SoilType.CLAY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Toruń, ul. Krótka 1",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Toruń, ul. Krótka 1",
         )
 
         response = self.client.post(
@@ -159,7 +158,7 @@ class UniqueConflictTests(TestCase):
     @mock.patch.object(CropForm, "validate_unique", lambda self: None)
     def test_crop_create_conflict_shows_form_error(self):
         response = self.client.post(
-            reverse("core:crop_create"), {"name": "Pszenica", "description": ""}
+            reverse("core:crop_create"), {"category": "OTHER", "name": "Pszenica", "description": ""}
         )
 
         self.assertEqual(response.status_code, 200)

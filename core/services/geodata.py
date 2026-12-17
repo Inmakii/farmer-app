@@ -1,11 +1,13 @@
-"""Polish address and cadastral parcel lookups for the field form.
+"""Locality and cadastral parcel lookups for the field form.
 
 Sources (both free, no registration needed):
 
-* Adresy.app (https://adresy.app) – address points from the national register PRG:
-  localities, streets, house numbers, postcodes and coordinates. Without an API
-  key the limit is 20 requests per minute per IP; ADRESY_API_KEY raises it.
-* ULDK by GUGiK (https://uldk.gugik.gov.pl) – cadastral regions (obręby) and parcels.
+* Adresy.app (https://adresy.app) – localities from the national register PRG and
+  a place search that only centres the map (an exact field address is not stored).
+  Without an API key the limit is 20 requests per minute per IP; ADRESY_API_KEY
+  raises it.
+* ULDK by GUGiK (https://uldk.gugik.gov.pl) – cadastral regions (obręby) and
+  parcels, also the parcel under a point clicked on the map, with its outline.
 
 Every call has a short timeout and the results are cached. A failure raises
 GeoServiceError, so the form can fall back to manual input.
@@ -22,6 +24,8 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 from django.core.cache import cache
 
+from . import geometry
+
 ADRESY_URL = "https://api.adresy.app/api/v1/"
 ULDK_URL = "https://uldk.gugik.gov.pl/"
 TIMEOUT_SECONDS = 6
@@ -32,7 +36,6 @@ USER_AGENT = "FarmerApp/1.0"
 PARCEL_ID_RE = re.compile(r"^\d{6}_\d\.\d{4}(\.AR_\d+)?\.[0-9A-Za-z/]+$")
 PARCEL_NUMBER_RE = re.compile(r"^[0-9]+(/[0-9]+)?[A-Za-z]?$")
 SYM_RE = re.compile(r"^\d{7}$")
-SYM_UL_RE = re.compile(r"^\d{5}$")
 COORD_PLACES = Decimal("0.000001")
 
 
@@ -73,10 +76,10 @@ def _adresy(path, params):
 
 
 def _uldk(request_name, identifier, result, **extra):
-    body = _fetch(
-        ULDK_URL,
-        {"request": request_name, "id": identifier, "result": result, **extra},
-    )
+    params = {"request": request_name, "result": result, **extra}
+    if identifier is not None:
+        params["id"] = identifier
+    body = _fetch(ULDK_URL, params)
     lines = [line for line in body.splitlines() if line.strip()]
     if not lines:
         raise GeoServiceError("empty answer from ULDK")
@@ -117,102 +120,11 @@ def search_localities(query):
     ]
 
 
-def search_streets(sym, query=""):
-    if not SYM_RE.match(sym or ""):
-        return []
-    data = _adresy("ulice", {"sym": sym, "q": (query or "").strip()[:100]})
-    if not isinstance(data, list):
-        raise GeoServiceError("unexpected streets answer")
-    return [
-        {"sym_ul": item.get("sym_ul", ""), "label": item.get("nazwa_pelna") or item.get("label", "")}
-        for item in data[:20]
-        if SYM_UL_RE.match(str(item.get("sym_ul", "")))
-    ]
-
-
-STREET_PREFIX_RE = re.compile(r"^(ul|al|pl|os|rondo|skwer|bulw|droga)\.?\s+", re.IGNORECASE)
-
-
-def find_street(sym, name):
-    """Street code (sym_ul) for a street name typed or chosen in a locality, or ""."""
-    name = (name or "").strip()
-    if not SYM_RE.match(sym or "") or not name:
-        return ""
-    bare = STREET_PREFIX_RE.sub("", name).strip().lower()
-    streets = search_streets(sym, bare)
-    exact = [
-        street for street in streets
-        if street["label"].strip().lower() in (name.lower(), bare)
-        or STREET_PREFIX_RE.sub("", street["label"]).strip().lower() == bare
-    ]
-    return exact[0]["sym_ul"] if len(exact) == 1 else ""
-
-
-def list_house_numbers(sym, sym_ul=""):
-    if not SYM_RE.match(sym or "") or (sym_ul and not SYM_UL_RE.match(sym_ul)):
-        return []
-    params = {"sym": sym}
-    if sym_ul:
-        params["sym_ul"] = sym_ul
-    data = _adresy("numery", params)
-    if not isinstance(data, list):
-        raise GeoServiceError("unexpected house numbers answer")
-
-    def sort_key(number):
-        digits = re.match(r"\d+", number)
-        return (int(digits.group()) if digits else 0, number)
-
-    return sorted((str(n) for n in data), key=sort_key)[:500]
-
-
-def find_address(sym, sym_ul, number):
-    """Exact address point, or None when the address does not exist."""
-    number = (number or "").strip()
-    if not SYM_RE.match(sym or "") or (sym_ul and not SYM_UL_RE.match(sym_ul)) or not number:
-        return None
-    params = {"sym": sym, "nr": number[:20]}
-    if sym_ul:
-        params["sym_ul"] = sym_ul
-    data = _adresy("lookup/autofill", params)
-    if not isinstance(data, dict):
-        raise GeoServiceError("unexpected address answer")
-    if not data.get("found"):
-        return None
-    street = data.get("ulica") or ""
-    place = data.get("miejscowosc") or ""
-    house = data.get("nr_budynku") or number
-    postcode = data.get("kod_pocztowy") or ""
-    first = f"ul. {street} {house}" if street else f"{place} {house}"
-    text = f"{first}, {postcode} {place}".replace(" ,", ",").strip(", ")
-    return {
-        "address": text,
-        "latitude": _coord(data["lat"]),
-        "longitude": _coord(data["lon"]),
-        "commune": data.get("gmina") or "",
-    }
-
-
-def geocode_address(text):
-    """Coordinates for a free-text address, or None when there is no confident match."""
-    text = (text or "").strip()
-    if len(text) < 3:
-        return None
-    data = _adresy("match", {"q": text[:255]})
-    results = data.get("results") if isinstance(data, dict) else None
-    if not results:
-        return None
-    first = results[0]
-    match = first.get("match") or {}
-    if first.get("status") != "matched" or match.get("lat") is None:
-        return None
-    return {"latitude": _coord(match["lat"]), "longitude": _coord(match["lon"])}
-
-
 def search_place(text):
-    """A point to centre the field map on, for an address or just a locality.
+    """A point to centre the field map on, for a place name or a locality.
 
-    Unlike geocode_address() this also accepts a low-confidence match: the map
-    only moves there and the user still clicks the exact place of the field.
+    A low-confidence match is accepted too: the map only moves there and the user
+    still clicks the exact place of the field. Nothing found here is stored.
     Returns [] or a one-item list with the coordinates, a label and a zoom level.
     """
     text = (text or "").strip()
@@ -286,4 +198,34 @@ def get_parcel(parcel_id):
         "number": row[5],
         "latitude": _coord((y1 + y2) / 2),
         "longitude": _coord((x1 + x2) / 2),
+    }
+
+
+# Poland with a margin; ULDK only knows Polish parcels.
+POLAND_BOUNDS = {"lat": (48.9, 55.0), "lng": (14.0, 24.2)}
+
+
+def get_parcel_at(latitude, longitude):
+    """The cadastral parcel under a point on the map, with its outline and area.
+
+    Returns None outside Poland or where there is no parcel (e.g. a road gap).
+    """
+    lat_min, lat_max = POLAND_BOUNDS["lat"]
+    lng_min, lng_max = POLAND_BOUNDS["lng"]
+    if not (lat_min <= latitude <= lat_max and lng_min <= longitude <= lng_max):
+        return None
+    rows = _uldk(
+        "GetParcelByXY", None, "id,geom_wkt", srid="4326",
+        xy=f"{longitude:.7f},{latitude:.7f},4326",
+    )
+    if not rows or len(rows[0]) < 2:
+        return None
+    try:
+        outline = geometry.outline_from_wkt(rows[0][1])
+    except ValueError as error:
+        raise GeoServiceError("unexpected parcel outline") from error
+    return {
+        "id": rows[0][0].strip(),
+        "outline": outline,
+        "area_ha": str(geometry.area_ha(outline)),
     }

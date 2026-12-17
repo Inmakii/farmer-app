@@ -23,8 +23,8 @@ class CultivationCrudTests(TestCase):
             name="Pole Uprawne",
             area_ha=Decimal("10.00"),
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Bydgoszcz",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Bydgoszcz",
         )
         self.other_field = Field.objects.create(
             owner=self.other_user,
