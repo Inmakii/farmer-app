@@ -3522,3 +3522,44 @@ msgid_plural "%(count)s error reports, with their attachments"
 msgstr[0] "%(count)s zgłoszenie błędu, z załącznikami"
 msgstr[1] "%(count)s zgłoszenia błędów, z załącznikami"
 msgstr[2] "%(count)s zgłoszeń błędów, z załącznikami"
+
+#: core/services/report_export.py
+#, python-format
+msgid "Generated on %(date)s"
+msgstr "Wygenerowano %(date)s"
+
+#: core/services/report_export.py
+msgid "Harvested (kg)"
+msgstr "Zebrano (kg)"
+
+#: core/services/report_export.py
+msgid "Yield (kg/ha)"
+msgstr "Plon (kg/ha)"
+
+#: core/services/report_export.py
+msgid "Losses (kg)"
+msgstr "Straty (kg)"
+
+#: core/services/report_export.py
+msgid "Revenue (zł)"
+msgstr "Przychody (zł)"
+
+#: core/services/report_export.py
+msgid "Costs (zł)"
+msgstr "Koszty (zł)"
+
+#: core/services/report_export.py
+msgid "Profit (zł)"
+msgstr "Zysk (zł)"
+
+#: core/services/report_export.py
+msgid "Field area (ha)"
+msgstr "Powierzchnia pola (ha)"
+
+#: core/services/report_export.py
+msgid "Total"
+msgstr "Razem"
+
+#: core/templates/core/field_report.html
+msgid "Download Excel"
+msgstr "Pobierz Excel"

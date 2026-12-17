@@ -15,6 +15,7 @@ Farmer App to studencka aplikacja internetowa dla właścicieli i osób zarządz
 - sezony upraw z zakresu lat 1980–2100;
 - wyszukiwanie, filtry oraz paginacja list;
 - raport gospodarstwa, pola i uprawy z ilością zbiorów, stratami, kosztami, przychodami i zyskiem;
+- raport pola do pobrania jako PDF albo arkusz Excel (.xlsx) za wybrany sezon; w Excelu zysk, plon i sumy są formułami, a PDF ma wbudowany font Noto Sans (`core/fonts/`, licencja OFL) z polskimi i ukraińskimi literami;
 - rozróżnienie zbiorów sprzedanych, magazynowanych oraz zutylizowanych;
 - zgłaszanie błędów i podgląd własnych zgłoszeń;
 - edycja i usuwanie rodzajów upraw oraz obsługa statusów zgłoszeń w Django Admin;

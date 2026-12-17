@@ -16,7 +16,14 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.db.models import Prefetch, Q
 from django.db.models.functions import Lower
-from django.http import FileResponse, Http404, HttpResponseServerError, JsonResponse
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseServerError,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.dateparse import parse_date
@@ -64,6 +71,11 @@ from .models import (
     UserActivity,
 )
 from .services import geometry
+from .services.report_export import (
+    build_field_report_pdf,
+    build_field_report_xlsx,
+    export_filename,
+)
 from .services.reports import (
     calculate_totals,
     get_cultivation_report,
@@ -1059,6 +1071,20 @@ class ReportDashboardView(LoginRequiredMixin, TemplateView):
         return context
 
 
+def _field_report_for_season(field, season_value):
+    """The field report for the season_year query value: (report, season_year, valid)."""
+    season_year, valid_year = parse_season_year(season_value)
+    if valid_year:
+        return get_field_report(field, season_year=season_year), season_year, True
+    report = {
+        "field": field,
+        "totals": calculate_totals(Cultivation.objects.none()),
+        "cultivation_reports": [],
+    }
+    report["totals"]["field_count"] = 1
+    return report, None, False
+
+
 class FieldReportView(LoginRequiredMixin, DetailView):
     model = Field
     template_name = "core/field_report.html"
@@ -1070,17 +1096,7 @@ class FieldReportView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         season_value = self.request.GET.get("season_year", "")
-        season_year, valid_year = parse_season_year(season_value)
-        if valid_year:
-            report = get_field_report(self.object, season_year=season_year)
-        else:
-            empty_queryset = Cultivation.objects.none()
-            report = {
-                "field": self.object,
-                "totals": calculate_totals(empty_queryset),
-                "cultivation_reports": [],
-            }
-            report["totals"]["field_count"] = 1
+        report, _season_year, valid_year = _field_report_for_season(self.object, season_value)
         context.update(
             {
                 **report,
@@ -1089,6 +1105,32 @@ class FieldReportView(LoginRequiredMixin, DetailView):
             }
         )
         return context
+
+
+class FieldReportExportView(LoginRequiredMixin, View):
+    """Downloads the field report as PDF or Excel, for the same season as the page."""
+
+    FORMATS = {
+        "pdf": (build_field_report_pdf, "application/pdf"),
+        "xlsx": (
+            build_field_report_xlsx,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ),
+    }
+
+    def get(self, request, pk, file_format):
+        field = get_object_or_404(Field, pk=pk, owner=request.user)
+        report, season_year, valid_year = _field_report_for_season(
+            field, request.GET.get("season_year", "")
+        )
+        if not valid_year:
+            return HttpResponseBadRequest(gettext("The given year is not valid."))
+        build, content_type = self.FORMATS[file_format]
+        response = HttpResponse(build(report, season_year), content_type=content_type)
+        filename = export_filename(field, season_year, file_format)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class CultivationReportView(LoginRequiredMixin, DetailView):

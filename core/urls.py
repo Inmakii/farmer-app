@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 from django.views.decorators.csrf import csrf_exempt
 
 from .activity import client_error_view
@@ -48,6 +48,7 @@ from .views import (
     SprayingDetailView,
     SprayingListView,
     SprayingUpdateView,
+    FieldReportExportView,
     FieldReportView,
     CultivationReportView,
 )
@@ -111,6 +112,11 @@ urlpatterns = [
     path("harvests/<int:pk>/delete/", HarvestDeleteView.as_view(), name="harvest_delete"),
     path("reports/", ReportDashboardView.as_view(), name="report_dashboard"),
     path("reports/fields/<int:pk>/", FieldReportView.as_view(), name="field_report"),
+    re_path(
+        r"^reports/fields/(?P<pk>[0-9]+)/export/(?P<file_format>pdf|xlsx)/$",
+        FieldReportExportView.as_view(),
+        name="field_report_export",
+    ),
     path(
         "reports/cultivations/<int:pk>/",
         CultivationReportView.as_view(),
