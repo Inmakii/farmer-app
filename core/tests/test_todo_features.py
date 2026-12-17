@@ -53,26 +53,30 @@ class AccountDeleteTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn(reverse("core:login"), response["Location"])
 
-    def test_page_lists_what_is_deleted(self):
+    def test_page_is_a_short_password_confirmation(self):
         response = self.client.get(self.url)
 
-        self.assertContains(response, "Fields: 1, with their cultivations")
-        self.assertContains(response, 'data-confirm-word="DELETE"')
+        self.assertContains(response, "will be deleted at once and permanently")
+        # No lists of what is deleted or kept: only the warning and the password.
+        self.assertNotContains(response, "What will be deleted")
+        self.assertNotContains(response, "What stays")
+        self.assertNotContains(response, 'name="confirmation"')
+        self.assertContains(response, 'name="password"')
 
     def test_profile_links_to_deletion(self):
         response = self.client.get(reverse("core:profile"))
 
         self.assertContains(response, self.url)
 
-    def test_wrong_word_keeps_account(self):
-        response = self.client.post(self.url, {"password": PASSWORD, "confirmation": "DELET"})
+    def test_empty_password_keeps_account(self):
+        response = self.client.post(self.url, {"password": ""})
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(get_user_model().objects.filter(pk=self.user.pk).exists())
-        self.assertFormError(response.context["form"], "confirmation", "Type DELETE exactly as shown to confirm.")
+        self.assertFormError(response.context["form"], "password", "Enter your password.")
 
     def test_wrong_password_keeps_account(self):
-        response = self.client.post(self.url, {"password": "wrong", "confirmation": "DELETE"})
+        response = self.client.post(self.url, {"password": "wrong"})
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(get_user_model().objects.filter(pk=self.user.pk).exists())
@@ -83,7 +87,7 @@ class AccountDeleteTests(TestCase):
         self.assertTrue(get_user_model().objects.filter(pk=self.user.pk).exists())
 
     def test_deletes_account_and_data_and_logs_out(self):
-        response = self.client.post(self.url, {"password": PASSWORD, "confirmation": " delete "})
+        response = self.client.post(self.url, {"password": PASSWORD})
 
         self.assertRedirects(response, reverse("core:home"), fetch_redirect_response=False)
         self.assertFalse(get_user_model().objects.filter(pk=self.user.pk).exists())
@@ -95,19 +99,12 @@ class AccountDeleteTests(TestCase):
         self.assertTrue(Crop.objects.filter(pk=self.crop.pk).exists())
         self.assertNotIn("_auth_user_id", self.client.session)
 
-    def test_polish_word(self):
+    def test_polish_page(self):
         self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "pl"
-        response = self.client.post(self.url, {"password": PASSWORD, "confirmation": "USUŃ"})
+        response = self.client.get(self.url)
 
-        self.assertEqual(response.status_code, 302)
-        self.assertFalse(get_user_model().objects.filter(pk=self.user.pk).exists())
-
-    def test_ukrainian_word(self):
-        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "uk"
-        response = self.client.post(self.url, {"password": PASSWORD, "confirmation": "ВИДАЛИТИ"})
-
-        self.assertEqual(response.status_code, 302)
-        self.assertFalse(get_user_model().objects.filter(pk=self.user.pk).exists())
+        self.assertContains(response, "zostanie usunięte od razu i na zawsze")
+        self.assertNotContains(response, "Co zostanie usunięte")
 
 
 class SeedCropsTests(TestCase):
@@ -120,7 +117,9 @@ class SeedCropsTests(TestCase):
         self.assertEqual(Crop.objects.count(), len(catalog()))
         wheat = Crop.objects.get(name__iexact="pszenica")
         self.assertEqual(wheat.description, "własny opis")
-        self.assertEqual(Crop.objects.get(name="Słonecznik").description, "Rośliny oleiste")
+        # The group is taken from the catalog, also for a crop added by hand earlier.
+        self.assertEqual(wheat.category, Crop.Category.CEREALS)
+        self.assertEqual(Crop.objects.get(name="Słonecznik").category, Crop.Category.OILSEEDS)
 
     def test_catalog_names_are_unique(self):
         names = [name.casefold() for name, _group in catalog()]
@@ -179,7 +178,7 @@ class FieldMapTests(TestCase):
 
     def test_detail_without_coordinates_has_no_map(self):
         field = self.make_field(
-            location_method=Field.LocationMethod.ADDRESS, address="Sadyba 11, Niemcz",
+            location_method=Field.LocationMethod.PARCEL, parcel_identifier="Sadyba 11, Niemcz",
             latitude=None, longitude=None,
         )
 

@@ -9,6 +9,7 @@
         <div>
             <p class="kicker">{% blocktranslate with year=cultivation.season_year %}Cultivation report · season {{ year }}{% endblocktranslate %}</p>
             <h1>{% blocktranslate with crop=cultivation.crop.name field=cultivation.field.name year=cultivation.season_year %}Report: {{ crop }} – {{ field }} ({{ year }}){% endblocktranslate %}</h1>
+            <p class="page-head-lead">{% blocktranslate with crop=cultivation.crop.name group=cultivation.crop.get_category_display %}Crop (plant): {{ crop }} · group: {{ group }}{% endblocktranslate %}</p>
         </div>
         <div class="page-actions">
             <a class="button button-secondary" href="{% url 'core:field_report' cultivation.field.pk %}">

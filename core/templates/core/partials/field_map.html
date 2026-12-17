@@ -1,10 +1,12 @@
 {# Map of a field (Leaflet, core/static/core/field-map.js). mode="pick": search, #}
-{# "my location" and a draggable marker that fills the latitude and longitude inputs. #}
-{# mode="view": a small map with the saved point. Needs field_map_scripts.html. #}
+{# "my location" and a draggable marker that fills the latitude and longitude inputs; #}
+{# a click also outlines the cadastral parcel with its area, and the outline can be #}
+{# drawn by hand. mode="view": a small map with the saved point and outline. #}
+{# Needs field_map_scripts.html. #}
 {% load i18n static %}
 <div class="map-picker"
      data-field-map="{{ mode }}"
-     {% if mode == "view" %}data-lat="{{ field.latitude|stringformat:"s" }}" data-lng="{{ field.longitude|stringformat:"s" }}"{% endif %}
+     {% if mode == "view" %}data-lat="{{ field.latitude|default_if_none:""|stringformat:"s" }}" data-lng="{{ field.longitude|default_if_none:""|stringformat:"s" }}"{% if outline_json %} data-outline="{{ outline_json }}"{% endif %}{% endif %}
      data-icon="{% static 'core/vendor/leaflet/images/marker-icon.png' %}"
      data-icon-2x="{% static 'core/vendor/leaflet/images/marker-icon-2x.png' %}"
      data-icon-shadow="{% static 'core/vendor/leaflet/images/marker-shadow.png' %}"
@@ -12,6 +14,18 @@
      data-label-photo="{% translate "Aerial photo" %}"
      {% if mode == "pick" %}
      data-search-url="{% url 'core:geo_place' %}"
+     data-parcel-url="{% url 'core:geo_parcel_at' %}"
+     data-label-parcel="{% translate "Parcel" %}"
+     data-label-drawn="{% translate "Drawn outline" %}"
+     data-label-saved="{% translate "Saved outline" %}"
+     data-msg-parcel-searching="{% translate "Point chosen. Looking for the parcel there…" %}"
+     data-msg-parcel-found="{% translate "The parcel is outlined on the map. If it is your field, use its area; if the field is only part of it, draw the outline." %}"
+     data-msg-parcel-none="{% translate "No parcel was found at this point. You can draw the outline of the field yourself." %}"
+     data-msg-parcel-unavailable="{% translate "The parcel register is not available right now. You can draw the outline of the field yourself." %}"
+     data-msg-draw="{% translate "Click the corners of the field one by one, then press “Finish”." %}"
+     data-msg-drawn="{% translate "Outline drawn. Press “Use this area” to put it into the form." %}"
+     data-msg-area-used="{% translate "The area and the outline are in the form. Save the field to keep them." %}"
+     data-msg-cleared="{% translate "The outline was removed. Save the field to keep the change." %}"
      data-msg-searching="{% translate "Searching…" %}"
      data-msg-not-found="{% translate "Nothing was found. Try the locality name or move the map yourself." %}"
      data-msg-unavailable="{% translate "Search is not available right now. Find the field on the map yourself." %}"
@@ -30,6 +44,15 @@
             <button class="button button-secondary" type="button" data-map-locate>{% translate "My location" %}</button>
         </div>
         <div class="map-canvas" data-map-canvas role="application" aria-label="{% translate "Map: click to mark the field" %}"></div>
+        <div class="map-tools">
+            <button class="button button-secondary" type="button" data-map-draw>{% translate "Draw the outline" %}</button>
+            <button class="button" type="button" data-map-draw-finish hidden>{% translate "Finish" %}</button>
+            <button class="button button-text" type="button" data-map-clear>{% translate "Remove the outline" %}</button>
+        </div>
+        <div class="map-area" data-map-area hidden>
+            <p><strong data-map-area-text></strong></p>
+            <button class="button" type="button" data-map-use-area>{% translate "Use this area" %}</button>
+        </div>
         <p class="field-hint map-picker-status" data-map-status aria-live="polite">{% translate "Click the map where the field is. You can drag the marker afterwards; the coordinates fill in by themselves." %}</p>
     {% else %}
         <div class="map-canvas map-canvas-small" data-map-canvas role="img" aria-label="{% translate "Map with the location of the field" %}"></div>

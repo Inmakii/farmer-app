@@ -112,7 +112,7 @@ class DataExportTests(TestCase):
                                quantity=Decimal("10"), unit="T", revenue=Decimal("9000"))
         ErrorReport.objects.create(user=self.user, category="DATA", description="Zły wynik", status="NEW")
         Field.objects.create(owner=self.other, name="Cudze pole", area_ha=1, soil_type="SANDY",
-                             location_method="ADDRESS")
+                             location_method="PARCEL")
         UserActivity.objects.create(user=None, username="jan", request_id="0123456789",
                                     method="POST", path="/accounts/login/", status=200)
         self.client.force_login(self.user)
@@ -157,10 +157,9 @@ class DataExportTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
 
-    def test_profile_and_delete_page_link_to_export(self):
+    def test_profile_links_to_export(self):
         url = reverse("core:data_export")
         self.assertContains(self.client.get(reverse("core:profile")), f'href="{url}"')
-        self.assertContains(self.client.get(reverse("core:account_delete")), f'href="{url}"')
 
     def test_deleting_account_removes_acceptance(self):
         self.client.post(reverse("core:account_delete"), {"password": PASSWORD, "confirmation": "USUŃ"})

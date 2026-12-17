@@ -27,6 +27,7 @@
                 <label for="id_season_year">{% translate "Season year" %}</label>
                 <input id="id_season_year" type="number" min="1980" max="2100" name="season_year" value="{{ selected_season_year }}" inputmode="numeric">
             </div>
+            {% include "core/partials/crop_filters.html" %}
         </div>
         <div class="filters-actions">
             <button class="button" type="submit">{% translate "Filter" %}</button>
@@ -41,6 +42,19 @@
         </div>
     {% endif %}
 
+    {% if not invalid_filters %}
+        {# Says in words which plants, fields and season the numbers below cover. #}
+        <p class="report-scope" role="status">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sprout"/></svg>
+            <span>
+                <strong>{% translate "The report shows:" %}</strong>
+                {% if scope_crop %}{% blocktranslate with crop=scope_crop.name group=scope_crop.get_category_display %}crop {{ crop }} ({{ group }}){% endblocktranslate %}{% elif scope_crop_group %}{% blocktranslate with group=scope_crop_group %}all crops of the group {{ group }}{% endblocktranslate %}{% else %}{% translate "all crops" %}{% endif %},
+                {% if scope_field %}{% blocktranslate with name=scope_field.name %}field {{ name }}{% endblocktranslate %}{% else %}{% translate "all fields" %}{% endif %},
+                {% if scope_season %}{% blocktranslate with year=scope_season|stringformat:"d" %}season {{ year }}{% endblocktranslate %}{% else %}{% translate "all seasons" %}{% endif %}.
+            </span>
+        </p>
+    {% endif %}
+
     <section aria-labelledby="summary-title">
         <h2 id="summary-title" class="visually-hidden">{% translate "Summary" %}</h2>
         {% include "core/partials/report_summary.html" with t=totals area=totals.total_area_ha %}
@@ -53,6 +67,46 @@
         </dl>
     </section>
 
+    {% if crop_summaries %}
+        <section class="block" aria-labelledby="crop-results-title">
+            <div class="block-head">
+                <h2 id="crop-results-title">{% translate "Results by crop" %}</h2>
+            </div>
+            <div class="table-scroll" role="region" aria-labelledby="crop-results-title" tabindex="0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{% translate "Crop (plant)" %}</th>
+                            <th scope="col">{% translate "Crop group" %}</th>
+                            <th scope="col" class="num">{% translate "Cultivations" %}</th>
+                            <th scope="col" class="num">{% translate "Area" %}</th>
+                            <th scope="col" class="num">{% translate "Harvested" %}</th>
+                            <th scope="col" class="num">{% translate "Yield" %}</th>
+                            <th scope="col" class="num">{% translate "Costs in total" %}</th>
+                            <th scope="col" class="num">{% translate "Revenue" %}</th>
+                            <th scope="col" class="num">{% translate "Profit/loss" %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in crop_summaries %}
+                            <tr>
+                                <th scope="row"><a href="?{% if selected_field %}field={{ selected_field }}&amp;{% endif %}{% if selected_season_year %}season_year={{ selected_season_year }}&amp;{% endif %}crop={{ row.crop.pk }}">{{ row.crop.name }}</a></th>
+                                <td>{{ row.crop.get_category_display }}</td>
+                                <td class="num">{{ row.cultivation_count }}</td>
+                                <td class="num">{{ row.area_ha|floatformat:"2g" }} ha</td>
+                                <td class="num">{{ row.total_quantity_kg|floatformat:"2g" }} kg</td>
+                                <td class="num"><strong>{{ row.yield_kg_per_ha|floatformat:"2g" }} kg/ha</strong></td>
+                                <td class="num">{{ row.total_costs|floatformat:"2g" }} zł</td>
+                                <td class="num">{{ row.total_revenue|floatformat:"2g" }} zł</td>
+                                <td class="num {% if row.profit < 0 %}is-loss{% else %}is-gain{% endif %}"><strong>{{ row.profit|floatformat:"2g" }} zł</strong></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+
     <section class="block" aria-labelledby="results-title">
         <div class="block-head">
             <h2 id="results-title">{% translate "Cultivation results" %}</h2>
@@ -63,7 +117,7 @@
                     <thead>
                         <tr>
                             <th scope="col">{% translate "Field" %}</th>
-                            <th scope="col">{% translate "Cultivation" %}</th>
+                            <th scope="col">{% translate "Crop (plant)" %}</th>
                             <th scope="col">{% translate "Year" %}</th>
                             <th scope="col">{% translate "Status" %}</th>
                             <th scope="col" class="num">{% translate "Harvested" %}</th>
@@ -83,7 +137,7 @@
                         {% for item in cultivation_reports %}
                             <tr>
                                 <td><a href="{% url 'core:field_report' item.cultivation.field.pk %}">{{ item.cultivation.field.name }}</a></td>
-                                <td><a href="{% url 'core:cultivation_report' item.cultivation.pk %}">{{ item.cultivation.crop.name }}</a></td>
+                                <td><a href="{% url 'core:cultivation_report' item.cultivation.pk %}">{{ item.cultivation.crop.name }}</a><br><small class="cell-note">{{ item.cultivation.crop.get_category_display }}</small></td>
                                 <td>{{ item.cultivation.season_year }}</td>
                                 <td><span class="tag tag-{{ item.cultivation.status|lower }}">{{ item.cultivation.get_status_display }}</span></td>
                                 <td class="num">{{ item.total_quantity_kg|floatformat:"2g" }} kg</td>

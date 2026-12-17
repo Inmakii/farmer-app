@@ -16,7 +16,22 @@ SEASON_YEAR_MAX = 2100
 
 
 class Crop(models.Model):
+    class Category(models.TextChoices):
+        CEREALS = "CEREALS", _("Cereals")
+        OILSEEDS = "OILSEEDS", _("Oilseeds")
+        LEGUMES = "LEGUMES", _("Legumes")
+        ROOT_INDUSTRIAL = "ROOT", _("Root and industrial crops")
+        FODDER = "FODDER", _("Fodder crops")
+        VEGETABLES = "VEGETABLES", _("Vegetables")
+        FRUIT = "FRUIT", _("Fruit")
+        OTHER = "OTHER", pgettext_lazy("crop category", "Other")
+
     name = models.CharField(_("name"), max_length=100, unique=True)
+    # Kind of plant (rodzaj uprawy); every crop has one, used by the list filters.
+    category = models.CharField(
+        _("crop group"), max_length=10, choices=Category.choices,
+        default=Category.OTHER, db_index=True,
+    )
     description = models.TextField(_("description"), blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
 
@@ -38,8 +53,9 @@ class Field(models.Model):
         PEAT = "PEAT", _("Peat soil")
         OTHER = "OTHER", pgettext_lazy("soil type", "Other")
 
+    # The exact street address was removed on purpose (migration 0009): a field is
+    # placed by a point on the map or by its cadastral parcel, never by a home address.
     class LocationMethod(models.TextChoices):
-        ADDRESS = "ADDRESS", _("Address")
         MAP = "MAP", _("Point on a map")
         PARCEL = "PARCEL", _("Parcel identifier")
 
@@ -59,7 +75,6 @@ class Field(models.Model):
     location_method = models.CharField(
         _("location method"), max_length=10, choices=LocationMethod.choices
     )
-    address = models.CharField(_("address"), max_length=255, blank=True)
     latitude = models.DecimalField(
         _("latitude"), max_digits=9, decimal_places=6,
         null=True, blank=True,
@@ -70,6 +85,9 @@ class Field(models.Model):
         null=True, blank=True,
         validators=[MinValueValidator(Decimal("-180")), MaxValueValidator(Decimal("180"))],
     )
+    # Outline of the field as [[latitude, longitude], ...] (the cadastral parcel
+    # found on the map or the shape drawn by the user); empty when not marked.
+    boundary = models.JSONField(_("outline on the map"), null=True, blank=True)
     description = models.TextField(_("description"), blank=True)
     created_at = models.DateTimeField(_("created at"), auto_now_add=True)
     updated_at = models.DateTimeField(_("updated at"), auto_now=True)
@@ -419,12 +437,21 @@ class UserActivity(models.Model):
     before reporting a problem. Written by core.activity.RequestLogMiddleware.
 
     Form values are never stored, only the names of fields with errors.
+
+    When a user deletes the account the entries stay, anonymised: the user link
+    and the typed login are removed and only the former account number is kept
+    (``deleted_user_id``), so a problem reported earlier can still be traced. Such
+    entries are removed by ``prune_activity`` like all others, after the same
+    retention period, or at once with ``prune_activity --deleted-accounts``.
     """
 
     created_at = models.DateTimeField(_("time"), auto_now_add=True, db_index=True)
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True,
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="activities", verbose_name=_("user"),
+    )
+    deleted_user_id = models.PositiveIntegerField(
+        _("number of the deleted account"), null=True, blank=True, db_index=True,
     )
     # The login typed on the login page (also for failed attempts without a user).
     username = models.CharField(_("username"), max_length=150, blank=True, db_index=True)
@@ -445,3 +472,20 @@ class UserActivity(models.Model):
 
     def __str__(self):
         return f"{self.request_id} {self.method} {self.path} → {self.status}"
+
+    @classmethod
+    def anonymize_for(cls, user):
+        """Detach the activity of a user whose account is being deleted.
+
+        Must run before ``user.delete()``. Entries keep only the former account
+        number; login attempts typed with the user's login lose that login too.
+        """
+        number = user.pk
+        login = user.get_username()
+        updated = cls.objects.filter(user=user).update(
+            user=None, username="", deleted_user_id=number,
+        )
+        updated += cls.objects.filter(user__isnull=True, username=login).update(
+            username="", deleted_user_id=number,
+        )
+        return updated

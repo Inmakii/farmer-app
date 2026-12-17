@@ -14,7 +14,7 @@ class FieldWorkCrudTests(TestCase):
         users = get_user_model()
         self.owner = users.objects.create_user(username="worker", password="StrongPass!2026")
         self.other = users.objects.create_user(username="other_worker", password="StrongPass!2026")
-        self.field = Field.objects.create(owner=self.owner, name="Moje Pole", area_ha=Decimal("4.00"), soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.ADDRESS, address="Toruń")
+        self.field = Field.objects.create(owner=self.owner, name="Moje Pole", area_ha=Decimal("4.00"), soil_type=Field.SoilType.LOAMY, location_method=Field.LocationMethod.PARCEL, parcel_identifier="Toruń")
         self.other_field = Field.objects.create(owner=self.other, name="Cudze Pole", area_ha=Decimal("5.00"), soil_type=Field.SoilType.SANDY, location_method=Field.LocationMethod.PARCEL, parcel_identifier="X-1")
         self.crop = Crop.objects.create(name="Pszenica")
         self.other_crop = Crop.objects.create(name="Kukurydza")

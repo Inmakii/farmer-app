@@ -135,18 +135,18 @@ na Windows z bazą w chmurze. Na Render (Linux, OpenSSL) problem nie występuje.
 
 ## 7. Zewnętrzne usługi adresów i działek
 
-Formularz pola podpowiada miejscowości, ulice i numery budynków oraz sprawdza działki:
+Formularz pola podpowiada miejscowości, sprawdza działki i po kliknięciu mapy pokazuje działkę z obrysem i powierzchnią (dokładnego adresu pola nie zapisujemy):
 
 | Usługa | Do czego | Dostęp |
 |---|---|---|
-| [Adresy.app](https://adresy.app) (dane PRG GUGiK) | podpowiedzi miejscowości, ulic i numerów; adres z kodem pocztowym i współrzędne | bez klucza 20 zapytań/min z jednego IP; darmowy klucz: 30/min, 3000/mies. |
-| [ULDK GUGiK](https://uldk.gugik.gov.pl) | obręb po nazwie, sprawdzenie działki, współrzędne środka działki | bezpłatnie, bez rejestracji |
+| [Adresy.app](https://adresy.app) (dane PRG GUGiK) | podpowiedzi miejscowości; wyszukiwanie miejsca, które tylko przesuwa mapę | bez klucza 20 zapytań/min z jednego IP; darmowy klucz: 30/min, 3000/mies. |
+| [ULDK GUGiK](https://uldk.gugik.gov.pl) | obręb po nazwie, sprawdzenie działki, współrzędne środka działki, działka pod klikniętym punktem z obrysem (`GetParcelByXY`) | bezpłatnie, bez rejestracji |
 
-- Przeglądarka łączy się tylko z aplikacją (`/geo/localities/`, `/geo/streets/`, `/geo/numbers/`);
+- Przeglądarka łączy się tylko z aplikacją (`/geo/localities/`, `/geo/place/`, `/geo/parcel-at/`);
   zapytania do usług wysyła serwer, więc CSP pozostaje bez zmian.
 - Endpointy wymagają zalogowania i mają limit 60 zapytań na minutę na użytkownika.
   Odpowiedzi usług są przechowywane w cache przez 24 godziny.
-- Do usług trafia tylko wpisywana nazwa miejscowości, ulicy, numer lub identyfikator działki,
+- Do usług trafia tylko wpisywana nazwa miejscowości lub miejsca, numer działki albo współrzędne klikniętego punktu,
   bez danych użytkownika.
 - Gdy usługa nie odpowiada (limit czasu 6 s), adres lub pełny identyfikator działki można wpisać ręcznie.
 - Na Render wszystkie aplikacje mogą dzielić adres IP, dlatego warto dodać darmowy klucz

@@ -1,9 +1,9 @@
-from django.urls import path
+from django.urls import path, re_path
 from django.views.decorators.csrf import csrf_exempt
 
 from .activity import client_error_view
 
-from .geo_views import HouseNumberHintView, LocalityHintView, PlaceSearchView, StreetHintView
+from .geo_views import LocalityHintView, ParcelAtPointView, PlaceSearchView
 from .views import (
     AboutView,
     DataExportView,
@@ -48,6 +48,7 @@ from .views import (
     SprayingDetailView,
     SprayingListView,
     SprayingUpdateView,
+    FieldReportExportView,
     FieldReportView,
     CultivationReportView,
 )
@@ -111,6 +112,11 @@ urlpatterns = [
     path("harvests/<int:pk>/delete/", HarvestDeleteView.as_view(), name="harvest_delete"),
     path("reports/", ReportDashboardView.as_view(), name="report_dashboard"),
     path("reports/fields/<int:pk>/", FieldReportView.as_view(), name="field_report"),
+    re_path(
+        r"^reports/fields/(?P<pk>[0-9]+)/export/(?P<file_format>pdf|xlsx)/$",
+        FieldReportExportView.as_view(),
+        name="field_report_export",
+    ),
     path(
         "reports/cultivations/<int:pk>/",
         CultivationReportView.as_view(),
@@ -134,9 +140,8 @@ urlpatterns = [
     ),
     # Address hints for the field form (JSON).
     path("geo/localities/", LocalityHintView.as_view(), name="geo_localities"),
-    path("geo/streets/", StreetHintView.as_view(), name="geo_streets"),
-    path("geo/numbers/", HouseNumberHintView.as_view(), name="geo_numbers"),
     path("geo/place/", PlaceSearchView.as_view(), name="geo_place"),
+    path("geo/parcel-at/", ParcelAtPointView.as_view(), name="geo_parcel_at"),
     # JavaScript errors from the browser (sendBeacon, no CSRF token; only logged).
     path("log/client/", csrf_exempt(client_error_view), name="client_error"),
 ]

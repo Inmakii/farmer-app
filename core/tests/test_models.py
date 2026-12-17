@@ -41,7 +41,7 @@ class FarmModelsTests(TestCase):
             name="Pole zerowe",
             area_ha=Decimal("0"),
             soil_type=Field.SoilType.SANDY,
-            location_method=Field.LocationMethod.ADDRESS,
+            location_method=Field.LocationMethod.PARCEL,
         )
 
         with self.assertRaises(ValidationError):

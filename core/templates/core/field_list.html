@@ -23,9 +23,10 @@
                 <label for="id_q">{% translate "Search" %}</label>
                 <div class="search-input">
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
-                    <input id="id_q" type="search" name="q" value="{{ query }}" placeholder="{% translate "Name, parcel or address" %}">
+                    <input id="id_q" type="search" name="q" value="{{ query }}" placeholder="{% translate "Name or parcel" %}">
                 </div>
             </div>
+            {% include "core/partials/crop_filters.html" %}
             <div class="filter">
                 <label for="id_soil_type">{% translate "Soil type" %}</label>
                 <select id="id_soil_type" name="soil_type">
@@ -61,7 +62,6 @@
                             <p class="record-meta">
                                 <span>{{ field.get_soil_type_display }}</span>
                                 {% if field.parcel_identifier %}<span>{% blocktranslate with parcel=field.parcel_identifier %}parcel {{ parcel }}{% endblocktranslate %}</span>{% endif %}
-                                {% if field.address %}<span>{{ field.address }}</span>{% endif %}
                             </p>
                             {% if field.season_years %}
                                 <ul class="season-chips" aria-label="{% blocktranslate with name=field.name %}Seasons of the field {{ name }}{% endblocktranslate %}">

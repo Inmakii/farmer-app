@@ -1,0 +1,26 @@
+{# Crop group and crop type filters, shared by every list and the reports. #}
+{# Context from core.views.crop_filter_context(): crop_groups, crops_by_group, #}
+{# selected_crop_group, selected_crop. Crop types are grouped by their group. #}
+{% load i18n %}
+<div class="filter">
+    <label for="id_crop_group_filter">{% translate "Crop group" %}</label>
+    <select id="id_crop_group_filter" name="crop_group">
+        <option value="">{% translate "All" %}</option>
+        {% for value, label in crop_groups %}
+            <option value="{{ value }}"{% if selected_crop_group == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+</div>
+<div class="filter">
+    <label for="id_crop_filter">{% translate "Crop type" %}</label>
+    <select id="id_crop_filter" name="crop">
+        <option value="">{% translate "All" %}</option>
+        {% for group in crops_by_group %}
+            <optgroup label="{{ group.label }}">
+                {% for crop in group.crops %}
+                    <option value="{{ crop.pk }}"{% if selected_crop == crop.pk|stringformat:"s" %} selected{% endif %}>{{ crop.name }}</option>
+                {% endfor %}
+            </optgroup>
+        {% endfor %}
+    </select>
+</div>

@@ -44,8 +44,8 @@ class HomeViewTests(TestCase):
             name="Pole",
             area_ha="1.00",
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Wieś 1",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Wieś 1",
         )
         self.client.force_login(self.user)
 

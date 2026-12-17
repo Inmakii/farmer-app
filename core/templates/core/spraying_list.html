@@ -35,6 +35,7 @@
                     {% endfor %}
                 </select>
             </div>
+            {% include "core/partials/crop_filters.html" %}
             <div class="filter">
                 <label for="id_cultivation">{% translate "Cultivation" %}</label>
                 <select id="id_cultivation" name="cultivation">

@@ -1,3 +1,4 @@
+import json
 import os
 import re
 
@@ -25,7 +26,7 @@ from .models import (
     Harvest,
     Spraying,
 )
-from .services import geodata
+from .services import geodata, geometry
 
 
 class SkipDuplicateModelErrorsMixin:
@@ -163,51 +164,26 @@ class ProfileEditForm(forms.ModelForm):
         return email
 
 
-def account_delete_word():
-    """The word the user types to confirm deleting the account, in their language."""
-    # Translators: typed by the user in capitals to confirm deleting the account.
-    return gettext("DELETE")
-
-
 class AccountDeleteForm(forms.Form):
-    """Deleting the account (right to be forgotten): the password and a typed word,
-    so the account cannot be deleted by one accidental click."""
+    """Deleting the account (right to be forgotten). One confirmation: the
+    password, so nobody else at an unlocked computer can delete the account."""
 
     password = forms.CharField(
         label=_("Your password"), strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
         error_messages={"required": _("Enter your password.")},
-    )
-    confirmation = forms.CharField(
-        label=_("Confirmation"), max_length=50,
-        error_messages={"required": _("Type the confirmation word.")},
+        help_text=_("Enter your password to confirm that you want to delete the account."),
     )
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
-        word = account_delete_word()
-        self.fields["confirmation"].help_text = gettext(
-            "Type the word %(word)s."
-        ) % {"word": word}
-        self.fields["confirmation"].widget.attrs.update({
-            "autocomplete": "off", "autocapitalize": "characters", "spellcheck": "false",
-            "data-confirm-word": word,
-        })
 
     def clean_password(self):
         password = self.cleaned_data["password"]
         if self.user is None or not self.user.check_password(password):
             raise ValidationError(gettext("The password is incorrect."))
         return password
-
-    def clean_confirmation(self):
-        typed = self.cleaned_data["confirmation"].strip()
-        if typed.upper() != account_delete_word().upper():
-            raise ValidationError(gettext(
-                "Type %(word)s exactly as shown to confirm."
-            ) % {"word": account_delete_word()})
-        return typed
 
 
 class FieldForm(forms.ModelForm):
@@ -220,7 +196,6 @@ class FieldForm(forms.ModelForm):
             # The method comes first; the page then shows only its own fields.
             "location_method",
             "parcel_identifier",
-            "address",
             "latitude",
             "longitude",
             "description",
@@ -231,21 +206,19 @@ class FieldForm(forms.ModelForm):
             "soil_type": _("Soil type"),
             "parcel_identifier": _("Parcel identifier"),
             "location_method": _("How the location is given"),
-            "address": _("Address"),
             "latitude": _("Latitude"),
             "longitude": _("Longitude"),
             "description": _("Description"),
         }
         help_texts = {
             "name": _("The name must be unique among your fields."),
-            "area_ha": _("Enter a positive area in hectares."),
+            "area_ha": _(
+                "Enter a positive area in hectares. When you mark the field on the "
+                "map, the area of the marked outline can be filled in for you."
+            ),
             "parcel_identifier": _(
                 "Filled in after choosing the locality and parcel number. You can also "
                 "enter the full identifier, e.g. 040306_2.0008.100/1."
-            ),
-            "address": _(
-                "Filled in after choosing the locality, street and number. You can also "
-                "type the address yourself."
             ),
             "latitude": _("Required for a point on a map; range -90 to 90."),
             "longitude": _("Required for a point on a map; range -180 to 180."),
@@ -262,18 +235,13 @@ class FieldForm(forms.ModelForm):
             "longitude": {"invalid": _("Enter a valid longitude.")},
         }
 
-    # Helper fields (not stored): the locality, street and house number or parcel
-    # number are looked up in the national registers (core.services.geodata) and
-    # fill in the address or parcel identifier and the coordinates.
+    # Helper fields (not stored): the locality and parcel number are looked up in
+    # the land register (core.services.geodata) and fill in the parcel identifier
+    # and the coordinates.
     locality = forms.CharField(
         label=_("Locality"), required=False, max_length=200,
         help_text=_("Start typing and choose the locality from the list."),
     )
-    street = forms.CharField(
-        label=_("Street"), required=False, max_length=200,
-        help_text=_("Leave empty in a village without street names."),
-    )
-    house_number = forms.CharField(label=_("House number"), required=False, max_length=20)
     parcel_number = forms.CharField(
         label=_("Parcel number"), required=False, max_length=30,
         help_text=_("The number from the land register, e.g. 100/1."),
@@ -281,31 +249,33 @@ class FieldForm(forms.ModelForm):
     locality_sym = forms.CharField(required=False, widget=forms.HiddenInput, max_length=7)
     locality_name = forms.CharField(required=False, widget=forms.HiddenInput, max_length=100)
     locality_commune = forms.CharField(required=False, widget=forms.HiddenInput, max_length=100)
-    street_sym = forms.CharField(required=False, widget=forms.HiddenInput, max_length=5)
+    # Outline marked on the map (core/static/core/field-map.js), as JSON
+    # [[latitude, longitude], ...]; stored in Field.boundary.
+    boundary = forms.CharField(required=False, widget=forms.HiddenInput)
 
     # Location method -> fields that belong to it. core/static/core/forms.js shows
     # only these fields (plus fields that already hold a value).
     LOCATION_FIELDS = {
-        "locality": (Field.LocationMethod.ADDRESS, Field.LocationMethod.PARCEL),
-        "street": (Field.LocationMethod.ADDRESS,),
-        "house_number": (Field.LocationMethod.ADDRESS,),
+        "locality": (Field.LocationMethod.PARCEL,),
         "parcel_number": (Field.LocationMethod.PARCEL,),
         "parcel_identifier": (Field.LocationMethod.PARCEL,),
-        "address": (Field.LocationMethod.ADDRESS,),
         "latitude": (Field.LocationMethod.MAP,),
         "longitude": (Field.LocationMethod.MAP,),
     }
     # Inputs that get hints from core/geo_views.py.
-    HINT_INPUTS = {"locality": "locality", "street": "street", "house_number": "number"}
+    HINT_INPUTS = {"locality": "locality"}
 
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
         self.order_fields([
             "name", "area_ha", "soil_type", "location_method",
-            "locality", "street", "house_number", "parcel_number",
-            "parcel_identifier", "address", "latitude", "longitude", "description",
+            "locality", "parcel_number", "parcel_identifier",
+            "latitude", "longitude", "description",
         ])
+        self.fields["boundary"].widget.attrs["data-field-boundary"] = ""
+        if not self.is_bound and self.instance.boundary:
+            self.initial["boundary"] = json.dumps(self.instance.boundary)
         self.fields["location_method"].widget.attrs["data-location-method"] = ""
         for name, methods in self.LOCATION_FIELDS.items():
             self.fields[name].widget.attrs["data-location-for"] = " ".join(methods)
@@ -328,53 +298,23 @@ class FieldForm(forms.ModelForm):
             raise ValidationError(gettext("Field area must be greater than zero."))
         return area_ha
 
+    def clean_boundary(self):
+        raw = (self.cleaned_data.get("boundary") or "").strip()
+        if not raw:
+            return None
+        try:
+            return geometry.clean_outline(json.loads(raw))
+        except (ValueError, TypeError):
+            raise ValidationError(gettext(
+                "The outline marked on the map is not valid. Mark the field again."
+            )) from None
+
     def _set_coordinates(self, found):
-        # Coordinates follow the address or parcel unless the user typed them.
+        # Coordinates follow the parcel unless the user typed them.
         if "latitude" in self.changed_data or "longitude" in self.changed_data:
             return
         self.cleaned_data["latitude"] = found["latitude"]
         self.cleaned_data["longitude"] = found["longitude"]
-
-    def _lookup_address(self):
-        data = self.cleaned_data
-        sym = data.get("locality_sym", "")
-        number = data.get("house_number", "").strip()
-        typed_address = data.get("address", "")
-        if sym and number:
-            try:
-                street_sym = data.get("street_sym", "")
-                if not street_sym and data.get("street"):
-                    # The street was typed, not chosen from the list: find its code.
-                    street_sym = geodata.find_street(sym, data["street"])
-                found = geodata.find_address(sym, street_sym, number)
-            except geodata.GeoServiceError:
-                if not typed_address:
-                    self.add_error("address", gettext(
-                        "The address register is not available right now. "
-                        "Type the address yourself."
-                    ))
-                return
-            if found is None:
-                self.add_error("house_number", gettext(
-                    "This address was not found in the address register."
-                ))
-                return
-            data["address"] = found["address"]
-            self._set_coordinates(found)
-        elif not typed_address and (data.get("locality") or number):
-            field = "house_number" if sym else "locality"
-            message = (
-                gettext("Enter the house number.") if sym
-                else gettext("Choose the locality from the list.")
-            )
-            self.add_error(field, message)
-        elif typed_address and "address" in self.changed_data:
-            try:
-                found = geodata.geocode_address(typed_address)
-            except geodata.GeoServiceError:
-                return
-            if found:
-                self._set_coordinates(found)
 
     def _lookup_parcel(self):
         data = self.cleaned_data
@@ -429,23 +369,15 @@ class FieldForm(forms.ModelForm):
         cleaned_data = super().clean()
         location_method = cleaned_data.get("location_method")
         errors_before = len(self.errors)
-        if settings.GEODATA_ENABLED:
-            if location_method == Field.LocationMethod.ADDRESS:
-                self._lookup_address()
-            elif location_method == Field.LocationMethod.PARCEL:
-                self._lookup_parcel()
+        if settings.GEODATA_ENABLED and location_method == Field.LocationMethod.PARCEL:
+            self._lookup_parcel()
         if len(self.errors) > errors_before:
             # The lookup already explained what is missing; no second "required" error.
             return cleaned_data
-        address = cleaned_data.get("address")
         latitude = cleaned_data.get("latitude")
         longitude = cleaned_data.get("longitude")
         parcel_identifier = cleaned_data.get("parcel_identifier")
 
-        if location_method == Field.LocationMethod.ADDRESS and not address:
-            self.add_error(
-                "address", gettext("Address is required for this location method.")
-            )
         if location_method == Field.LocationMethod.MAP:
             if latitude is None:
                 self.add_error(
@@ -460,8 +392,11 @@ class FieldForm(forms.ModelForm):
                 "parcel_identifier",
                 gettext("Parcel identifier is required for this location method."),
             )
-
         return cleaned_data
+
+    def save(self, commit=True):
+        self.instance.boundary = self.cleaned_data.get("boundary")
+        return super().save(commit=commit)
 
 
 SEASON_YEAR_RANGE_ERROR = format_lazy(
@@ -927,9 +862,10 @@ class CropForm(forms.ModelForm):
 
     class Meta:
         model = Crop
-        fields = ("name", "description")
+        fields = ("name", "category", "description")
         labels = {
             "name": _("Crop type name"),
+            "category": _("Crop group"),
             "description": _("Description"),
         }
         help_texts = {
@@ -937,6 +873,7 @@ class CropForm(forms.ModelForm):
                 "Crop types are shared by all users. "
                 "The name cannot be repeated."
             ),
+            "category": _("What kind of plant it is, e.g. a cereal or a vegetable."),
             "description": _("Optional short description (up to 1000 characters)."),
         }
         error_messages = {

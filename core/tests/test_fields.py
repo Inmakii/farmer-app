@@ -22,8 +22,7 @@ class FieldCrudTests(TestCase):
             name="Pole Własne",
             area_ha=Decimal("10.00"),
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Bydgoszcz, ul. Rolna 1",
+            location_method=Field.LocationMethod.PARCEL,
             parcel_identifier="OWN-123",
         )
         self.other_field = Field.objects.create(
@@ -43,10 +42,9 @@ class FieldCrudTests(TestCase):
             "area_ha": "5.50",
             "soil_type": Field.SoilType.CLAY,
             "parcel_identifier": "",
-            "location_method": Field.LocationMethod.ADDRESS,
-            "address": "Toruń, ul. Polna 2",
-            "latitude": "",
-            "longitude": "",
+            "location_method": Field.LocationMethod.MAP,
+            "latitude": "53.010000",
+            "longitude": "18.600000",
             "description": "Pole testowe",
         }
         data.update(overrides)
@@ -151,21 +149,28 @@ class FieldCrudTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertEqual(form.errors["name"], ["Masz już pole o tej nazwie."])
 
-    def test_address_location_requires_address(self):
+    def test_parcel_location_requires_parcel_identifier(self):
         invalid_form = FieldForm(
-            data=self.valid_field_data(address=""), user=self.owner
+            data=self.valid_field_data(
+                location_method=Field.LocationMethod.PARCEL, parcel_identifier=""
+            ),
+            user=self.owner,
         )
-        valid_form = FieldForm(data=self.valid_field_data(), user=self.owner)
+        valid_form = FieldForm(
+            data=self.valid_field_data(
+                location_method=Field.LocationMethod.PARCEL, parcel_identifier="P-1"
+            ),
+            user=self.owner,
+        )
 
         self.assertFalse(invalid_form.is_valid())
-        self.assertIn("address", invalid_form.errors)
+        self.assertIn("parcel_identifier", invalid_form.errors)
         self.assertTrue(valid_form.is_valid(), valid_form.errors)
 
     def test_map_location_requires_both_coordinates(self):
         invalid_form = FieldForm(
             data=self.valid_field_data(
                 location_method=Field.LocationMethod.MAP,
-                address="",
                 latitude="",
                 longitude="",
             ),
@@ -174,7 +179,6 @@ class FieldCrudTests(TestCase):
         valid_form = FieldForm(
             data=self.valid_field_data(
                 location_method=Field.LocationMethod.MAP,
-                address="",
                 latitude="52.123456",
                 longitude="18.123456",
             ),
@@ -190,7 +194,6 @@ class FieldCrudTests(TestCase):
         form = FieldForm(
             data=self.valid_field_data(
                 location_method=Field.LocationMethod.MAP,
-                address="",
                 latitude="90.000001",
                 longitude="-180.000001",
             ),

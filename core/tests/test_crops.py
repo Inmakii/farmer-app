@@ -35,7 +35,7 @@ class CropAccessTests(CropTestData):
                 self.assertRedirects(response, f"{login_url}?next={url}")
 
     def test_anonymous_post_does_not_create_crop(self):
-        response = self.client.post(self.create_url, {"name": "Owies"})
+        response = self.client.post(self.create_url, {"category": "OTHER", "name": "Owies"})
 
         self.assertEqual(response.status_code, 302)
         self.assertFalse(Crop.objects.filter(name="Owies").exists())
@@ -62,7 +62,7 @@ class CropListTests(CropTestData):
 
     def test_catalog_is_shared_between_users(self):
         self.client.force_login(self.user)
-        self.client.post(self.create_url, {"name": "Rzepak", "description": ""})
+        self.client.post(self.create_url, {"category": "OTHER", "name": "Rzepak", "description": ""})
         self.client.logout()
         self.client.force_login(self.other_user)
 
@@ -109,18 +109,19 @@ class CropCreateTests(CropTestData):
     def test_valid_crop_is_created_with_message_and_redirect(self):
         response = self.client.post(
             self.create_url,
-            {"name": "Kukurydza", "description": "Na ziarno"},
+            {"name": "Kukurydza", "category": "CEREALS", "description": "Na ziarno"},
             follow=True,
         )
 
         self.assertRedirects(response, self.list_url)
         crop = Crop.objects.get(name="Kukurydza")
         self.assertEqual(crop.description, "Na ziarno")
+        self.assertEqual(crop.category, Crop.Category.CEREALS)
         self.assertContains(response, "Rodzaj uprawy „Kukurydza” został dodany.")
 
     def test_whitespace_is_trimmed(self):
         self.client.post(
-            self.create_url, {"name": "   Jęczmień  \t", "description": "  opis  "}
+            self.create_url, {"category": "OTHER", "name": "   Jęczmień  \t", "description": "  opis  "}
         )
 
         crop = Crop.objects.get(name="Jęczmień")
@@ -152,7 +153,7 @@ class CropCreateTests(CropTestData):
 
     def test_duplicate_post_does_not_create_crop(self):
         response = self.client.post(
-            self.create_url, {"name": "pszenica", "description": ""}
+            self.create_url, {"category": "OTHER", "name": "pszenica", "description": ""}
         )
 
         self.assertEqual(response.status_code, 200)
@@ -176,14 +177,14 @@ class CropCreateTests(CropTestData):
         )
 
     def test_form_contains_only_safe_fields(self):
-        self.assertEqual(list(CropForm().fields), ["name", "description"])
+        self.assertEqual(list(CropForm().fields), ["name", "category", "description"])
 
         response = self.client.get(self.create_url)
         main = response.content.decode().split('id="main-content"')[1]
         field_names = set(re.findall(r'\bname="([^"]+)"', main))
 
         self.assertEqual(
-            field_names, {"csrfmiddlewaretoken", "name", "description"}
+            field_names, {"csrfmiddlewaretoken", "name", "category", "description"}
         )
         for unsafe in ["owner", "user", "status", "created_at", "id", "is_staff"]:
             with self.subTest(unsafe=unsafe):
@@ -194,6 +195,7 @@ class CropCreateTests(CropTestData):
             self.create_url,
             {
                 "name": "Gryka",
+                "category": "CEREALS",
                 "description": "",
                 "id": str(self.wheat.pk),
                 "pk": str(self.wheat.pk),
@@ -219,7 +221,7 @@ class CropCreateTests(CropTestData):
         csrf_client = Client(enforce_csrf_checks=True)
         csrf_client.force_login(self.user)
 
-        response = csrf_client.post(self.create_url, {"name": "Proso"})
+        response = csrf_client.post(self.create_url, {"category": "OTHER", "name": "Proso"})
 
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Crop.objects.filter(name="Proso").exists())
@@ -276,12 +278,12 @@ class CropIntegrationTests(CropTestData):
             name="Pole Katalogowe",
             area_ha="3.00",
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Lublin",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Lublin",
         )
 
     def test_new_crop_is_available_in_cultivation_form(self):
-        self.client.post(self.create_url, {"name": "Soja", "description": ""})
+        self.client.post(self.create_url, {"category": "OTHER", "name": "Soja", "description": ""})
         soy = Crop.objects.get(name="Soja")
 
         form = CultivationForm(user=self.other_user)
@@ -335,3 +337,38 @@ class CropIntegrationTests(CropTestData):
         self.assertContains(changelist, "Pszenica")
         self.assertEqual(change.status_code, 200)
         self.assertEqual(delete.status_code, 200)
+
+
+class CropGroupTests(TestCase):
+    """Every crop type has a group (rodzaj); the catalogue can be filtered by it."""
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="groups", password="x")
+        self.client.force_login(self.user)
+        Crop.objects.all().delete()
+        self.wheat = Crop.objects.create(name="Pszenica", category=Crop.Category.CEREALS)
+        self.carrot = Crop.objects.create(name="Marchew", category=Crop.Category.VEGETABLES)
+
+    def test_group_is_required_in_the_form(self):
+        form = CropForm(data={"name": "Proso", "description": ""})
+
+        self.assertFalse(form.is_valid())
+        self.assertIn("category", form.errors)
+
+    def test_list_is_grouped_and_filtered_by_group(self):
+        response = self.client.get(reverse("core:crop_list"), {"crop_group": "VEGETABLES"})
+
+        self.assertContains(response, "Marchew")
+        self.assertNotContains(response, "<strong>Pszenica</strong>")
+        self.assertContains(response, "Warzywa")
+
+    def test_list_search(self):
+        response = self.client.get(reverse("core:crop_list"), {"q": "psze"})
+
+        self.assertEqual([crop.name for crop in response.context["crops"]], ["Pszenica"])
+
+    def test_unknown_group_is_ignored(self):
+        response = self.client.get(reverse("core:crop_list"), {"crop_group": "NOPE"})
+
+        self.assertEqual(len(response.context["crops"]), 2)
+

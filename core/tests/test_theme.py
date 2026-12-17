@@ -134,8 +134,8 @@ class ThemePagesRenderTests(TestCase):
             name="Pole Motywu",
             area_ha="2.00",
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Gdańsk",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Gdańsk",
         )
         crop = Crop.objects.create(name="Owies motywowy")
         self.cultivation = Cultivation.objects.create(

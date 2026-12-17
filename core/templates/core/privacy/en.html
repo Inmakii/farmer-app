@@ -11,9 +11,9 @@ For questions about your personal data, write {% if contact_email %}to <a href="
     <thead><tr><th scope="col">Data</th><th scope="col">Why</th><th scope="col">How long</th></tr></thead>
     <tbody>
         <tr><td>Account: username, first and last name, email address, password (only as an encrypted hash), sign-up and last login dates</td><td>creating the account and logging in</td><td>until the account is deleted</td></tr>
-        <tr><td>Farm data: fields (name, area, soil, address, coordinates, parcel number), cultivations, works, sprayings, harvests, costs and revenue</td><td>running the app – it is your notebook</td><td>until you delete it or delete the account</td></tr>
+        <tr><td>Farm data: fields (name, area, soil, point and outline on the map, parcel number; the exact address is not stored), cultivations, works, sprayings, harvests, costs and revenue</td><td>running the app – it is your notebook</td><td>until you delete it or delete the account</td></tr>
         <tr><td>Error reports with their description and attachments (screenshots, PDFs)</td><td>solving the problem you reported</td><td>until the account is deleted</td></tr>
-        <tr><td>Activity record: time, page opened or form sent, request code, result and names of fields with errors; for logins also the username typed</td><td>finding the cause of a bug you report and protecting accounts from break-ins</td><td>{{ retention_days }} days, then deleted automatically</td></tr>
+        <tr><td>Activity record: time, page opened or form sent, request code, result and names of fields with errors; for logins also the username typed</td><td>finding the cause of a bug you report and protecting accounts from break-ins</td><td>{{ retention_days }} days, then deleted automatically; after the account is deleted the entries stay until then without the username and without a link to the account (only the former account number)</td></tr>
         <tr><td>Server logs: the same as above plus the IP address</td><td>security and diagnosing failures</td><td>briefly, as set by the hosting provider</td></tr>
         <tr><td>Confirmation that you read this policy (version and date)</td><td>showing GDPR compliance</td><td>until the account is deleted</td></tr>
     </tbody>
@@ -34,7 +34,7 @@ For questions about your personal data, write {% if contact_email %}to <a href="
     <li><strong>TiDB Cloud (PingCAP)</strong> – the database (AWS, Frankfurt, EU).</li>
 </ul>
 <p>These companies are based outside the EU; any transfer of data relies on the safeguards the GDPR provides, such as standard contractual clauses.</p>
-<p>When you add a field we use public map and address services. The server sends <strong>Adresy.app</strong> and <strong>GUGiK ULDK</strong> only the address text or parcel number you typed, with no data about you. Your browser loads map tiles directly from <strong>OpenStreetMap</strong> and the <strong>GUGiK Geoportal</strong>, so these services see your IP address and the area you view. Fonts and all other page files come from our server.</p>
+<p>When you add a field we use public map and register services. The server sends <strong>Adresy.app</strong> only the locality or place name you typed (to move the map), and <strong>GUGiK ULDK</strong> the parcel number or the coordinates of the point you clicked, with no data about you. Your browser loads map tiles directly from <strong>OpenStreetMap</strong> and the <strong>GUGiK Geoportal</strong>, so these services see your IP address and the area you view. Fonts and all other page files come from our server.</p>
 
 <h2>5. Cookies and browser storage</h2>
 <p>We use only strictly necessary cookies, which need no consent:</p>
@@ -50,7 +50,7 @@ For questions about your personal data, write {% if contact_email %}to <a href="
 <ul>
     <li><strong>Access and portability</strong> – <a href="{% url 'core:data_export' %}">download all your data</a> as a JSON file (in your profile: “Download my data”).</li>
     <li><strong>Rectification</strong> – change your details in <a href="{% url 'core:profile_edit' %}">Edit profile</a>, and farm data on its own pages.</li>
-    <li><strong>Erasure (“right to be forgotten”)</strong> – <a href="{% url 'core:account_delete' %}">delete your account</a>; it is deleted at once with all its data and the activity record.</li>
+    <li><strong>Erasure (“right to be forgotten”)</strong> – <a href="{% url 'core:account_delete' %}">delete your account</a>; it is deleted at once with all its data. The activity record is anonymised (no username, name or email) and removed automatically after {{ retention_days }} days.</li>
     <li><strong>Restriction and objection</strong> – write to us (section 1).</li>
     <li><strong>Complaint</strong> – you can lodge one with the Polish data protection authority, the President of UODO (ul. Stawki 2, 00-193 Warszawa, <a href="https://uodo.gov.pl" rel="noopener">uodo.gov.pl</a>).</li>
 </ul>

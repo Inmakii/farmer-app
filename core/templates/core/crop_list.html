@@ -15,16 +15,53 @@
         </div>
     </header>
 
+    <form class="filters" method="get" action="{% url 'core:crop_list' %}" role="search" aria-label="{% translate "Filter crop types" %}">
+        <div class="filters-grid">
+            <div class="filter filter-wide">
+                <label for="id_q">{% translate "Search" %}</label>
+                <div class="search-input">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg>
+                    <input id="id_q" type="search" name="q" value="{{ query }}" placeholder="{% translate "Crop type name" %}">
+                </div>
+            </div>
+            <div class="filter">
+                <label for="id_crop_group_filter">{% translate "Crop group" %}</label>
+                <select id="id_crop_group_filter" name="crop_group">
+                    <option value="">{% translate "All" %}</option>
+                    {% for value, label in crop_groups %}
+                        <option value="{{ value }}"{% if selected_crop_group == value %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="filters-actions">
+            <button class="button" type="submit">{% translate "Filter" %}</button>
+            <a class="button button-text" href="{% url 'core:crop_list' %}">{% translate "Clear filters" %}</a>
+        </div>
+    </form>
+
     {% if crops %}
-        <p class="result-count">{% blocktranslate with count=crops|length %}In the catalogue: {{ count }}{% endblocktranslate %}</p>
-        <ul class="catalog">
-            {% for crop in crops %}
-                <li>
-                    <strong>{{ crop.name }}</strong>
-                    {% if crop.description %}<span>{{ crop.description }}</span>{% endif %}
-                </li>
-            {% endfor %}
-        </ul>
+        <p class="result-count">{% blocktranslate with count=crop_count %}In the catalogue: {{ count }}{% endblocktranslate %}</p>
+        {% for group in groups %}
+            <section class="catalog-group" aria-labelledby="crop-group-{{ group.value|lower }}">
+                <h2 id="crop-group-{{ group.value|lower }}" class="catalog-group-title">{{ group.label }} <span class="side-count">{{ group.crops|length }}</span></h2>
+                <ul class="catalog">
+                    {% for crop in group.crops %}
+                        <li>
+                            <strong>{{ crop.name }}</strong>
+                            {% if crop.description %}<span>{{ crop.description }}</span>{% endif %}
+                            <a class="catalog-link" href="{% url 'core:cultivation_list' %}?crop={{ crop.pk }}">{% translate "Cultivations" %}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+    {% elif query or selected_crop_group %}
+        <div class="empty">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-search"/></svg></span>
+            <strong>{% translate "No crop types match the filters." %}</strong>
+            <a class="button button-secondary" href="{% url 'core:crop_list' %}">{% translate "Clear filters" %}</a>
+        </div>
     {% else %}
         <div class="empty">
             <span class="empty-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-sprout"/></svg></span>

@@ -1,5 +1,5 @@
 from django.contrib import admin, messages
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.template.defaultfilters import filesizeformat
 from django.urls import reverse
 from django.utils import timezone
@@ -63,11 +63,11 @@ class ReadOnlyInline(admin.TabularInline):
 
 @admin.register(Crop)
 class CropAdmin(admin.ModelAdmin):
-    list_display = ("name", "cultivation_count", "created_at")
+    list_display = ("name", "category", "cultivation_count", "created_at")
     search_fields = ("name", "description")
-    list_filter = ("created_at",)
+    list_filter = ("category", "created_at")
     readonly_fields = ("created_at",)
-    fieldsets = ((_("Basic information"), {"fields": ("name", "description")}),)
+    fieldsets = ((_("Basic information"), {"fields": ("name", "category", "description")}),)
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(cultivation_total=Count("cultivations"))
@@ -89,7 +89,7 @@ class FieldAdmin(admin.ModelAdmin):
     list_display = ("field_name", "owner", "soil_type", "area", "cultivation_count")
     list_display_links = ("field_name",)
     list_select_related = ("owner",)
-    search_fields = ("name", "owner__username", "parcel_identifier", "address")
+    search_fields = ("name", "owner__username", "parcel_identifier")
     list_filter = ("soil_type", "location_method", "created_at")
     autocomplete_fields = ("owner",)
     readonly_fields = ("created_at", "updated_at")
@@ -100,8 +100,8 @@ class FieldAdmin(admin.ModelAdmin):
         }),
         (_("Location"), {
             "description": _("Choose how the field is found, then fill in the matching data: "
-                             "an address, a parcel identifier or coordinates."),
-            "fields": ("location_method", "address", "parcel_identifier", ("latitude", "longitude")),
+                             "a parcel identifier or coordinates."),
+            "fields": ("location_method", "parcel_identifier", ("latitude", "longitude"), "boundary"),
         }),
     )
 
@@ -110,9 +110,7 @@ class FieldAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("name"), ordering="name")
     def field_name(self, field):
-        if field.location_method == Field.LocationMethod.ADDRESS:
-            place = field.address
-        elif field.location_method == Field.LocationMethod.PARCEL:
+        if field.location_method == Field.LocationMethod.PARCEL:
             place = field.parcel_identifier
         elif field.latitude is not None and field.longitude is not None:
             place = f"{number_format(field.latitude, 4)}, {number_format(field.longitude, 4)}"
@@ -390,16 +388,44 @@ class ErrorReportAdmin(admin.ModelAdmin):
 
 
 
+class AccountStateFilter(admin.SimpleListFilter):
+    """Entries of existing accounts, of deleted accounts (anonymised) or without
+    an account (failed login attempts)."""
+
+    title = _("account")
+    parameter_name = "account"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("active", _("existing account")),
+            ("deleted", _("deleted account")),
+            ("none", _("not signed in")),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value() == "active":
+            return queryset.filter(user__isnull=False)
+        if self.value() == "deleted":
+            return queryset.filter(deleted_user_id__isnull=False)
+        if self.value() == "none":
+            return queryset.filter(user__isnull=True, deleted_user_id__isnull=True)
+        return queryset
+
+
 @admin.register(UserActivity)
 class UserActivityAdmin(admin.ModelAdmin):
     """Read-only trail of user requests (core/activity.py). Search by login,
-    user number, request code or address."""
+    user number (also of a deleted account), request code or address.
+
+    Entries of a deleted account stay anonymised until prune_activity removes
+    them after the retention period; the "Delete" action removes them earlier.
+    """
 
     list_display = (
         "created_at", "user_cell", "method", "path", "view_name", "status_badge",
         "duration_ms", "problem",
     )
-    list_filter = ("method", "status", "created_at")
+    list_filter = (AccountStateFilter, "method", "status", "created_at")
     search_fields = ("username", "request_id", "path", "view_name", "error", "form_errors")
     list_select_related = ("user",)
     list_per_page = 100
@@ -408,7 +434,9 @@ class UserActivityAdmin(admin.ModelAdmin):
         queryset, may_have_duplicates = super().get_search_results(request, queryset, search_term)
         term = search_term.strip().lstrip("#")
         if term.isdigit():
-            queryset |= self.model.objects.filter(user_id=int(term))
+            queryset |= self.model.objects.filter(
+                Q(user_id=int(term)) | Q(deleted_user_id=int(term))
+            )
         return queryset, may_have_duplicates
 
     def has_add_permission(self, request):
@@ -421,6 +449,8 @@ class UserActivityAdmin(admin.ModelAdmin):
     def user_cell(self, activity):
         if activity.user_id:
             return two_lines(activity.username or str(activity.user), f"#{activity.user_id}")
+        if activity.deleted_user_id:
+            return two_lines(gettext("deleted account"), f"#{activity.deleted_user_id}")
         return two_lines(activity.username or "—", gettext("not signed in"))
 
     @admin.display(description=_("status"), ordering="status")

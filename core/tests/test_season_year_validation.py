@@ -38,8 +38,8 @@ class SeasonYearTestData(TestCase):
             name="Pole Sezonowe",
             area_ha=Decimal("5.00"),
             soil_type=Field.SoilType.LOAMY,
-            location_method=Field.LocationMethod.ADDRESS,
-            address="Poznań",
+            location_method=Field.LocationMethod.PARCEL,
+            parcel_identifier="Poznań",
         )
         self.wheat = Crop.objects.create(name="Pszenica")
         self.rye = Crop.objects.create(name="Żyto")

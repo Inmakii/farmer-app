@@ -12,6 +12,15 @@
             <p class="page-head-lead">{% blocktranslate with area=totals.total_area_ha|floatformat:"2g" %}Field area: {{ area }} ha{% endblocktranslate %}</p>
         </div>
         <div class="page-actions">
+            {% if not invalid_filter %}
+                {# The files cover the same season as the page. #}
+                <a class="button button-secondary" href="{% url 'core:field_report_export' field.pk 'pdf' %}{% if selected_season_year %}?season_year={{ selected_season_year|urlencode }}{% endif %}" download>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>{% translate "Download PDF" %}
+                </a>
+                <a class="button button-secondary" href="{% url 'core:field_report_export' field.pk 'xlsx' %}{% if selected_season_year %}?season_year={{ selected_season_year|urlencode }}{% endif %}" download>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>{% translate "Download Excel" %}
+                </a>
+            {% endif %}
             <a class="button button-secondary" href="{% url 'core:field_detail' field.pk %}">
                 <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-map"/></svg>{% translate "Field details" %}
             </a>
@@ -60,6 +69,7 @@
                         <div class="record-main">
                             <span class="record-date">{% blocktranslate with year=item.cultivation.season_year %}Season {{ year }}{% endblocktranslate %}</span>
                             <a class="record-title" href="{% url 'core:cultivation_report' item.cultivation.pk %}">{{ item.cultivation.crop.name }}</a>
+                            <span class="record-date">{{ item.cultivation.crop.get_category_display }}</span>
                             <p class="record-meta">
                                 <span>{% blocktranslate with quantity=item.total_quantity_kg|floatformat:"2g" %}harvested {{ quantity }} kg{% endblocktranslate %}</span>
                                 <span>{% translate "yield" %} <strong>{{ item.yield_kg_per_ha|floatformat:"2g" }} kg/ha</strong></span>

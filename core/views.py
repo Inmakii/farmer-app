@@ -1,4 +1,5 @@
 import hashlib
+import json
 import re
 from itertools import groupby
 
@@ -15,7 +16,14 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
 from django.db.models import Prefetch, Q
 from django.db.models.functions import Lower
-from django.http import FileResponse, Http404, HttpResponseServerError, JsonResponse
+from django.http import (
+    FileResponse,
+    Http404,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseServerError,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.dateparse import parse_date
@@ -61,6 +69,12 @@ from .models import (
     PrivacyAcceptance,
     Spraying,
     UserActivity,
+)
+from .services import geometry
+from .services.report_export import (
+    build_field_report_pdf,
+    build_field_report_xlsx,
+    export_filename,
 )
 from .services.reports import (
     calculate_totals,
@@ -254,13 +268,16 @@ def text_template(folder):
 
 
 class AboutView(TemplateView):
-    """What the app is and what it is for, as a one-page A4 flyer (open to everyone)."""
+    """What the app is and what it is for, as a two-page A4 flyer (open to everyone;
+    linked for visitors who are not signed in). Page 1 is for farmers, page 2 is
+    about the project: team, problem and solution, technology, future plans."""
 
     template_name = "core/about.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["flyer_text_template"] = text_template("about")
+        context["flyer_page2_template"] = text_template("about_page2")
         context["site_host"] = self.request.get_host()
         return context
 
@@ -299,9 +316,11 @@ class DataExportView(LoginRequiredMixin, View):
 class AccountDeleteView(LoginRequiredMixin, FormView):
     """Deletes the signed-in user's account with all their data (GDPR art. 17).
 
-    Fields (with their cultivations, works, sprayings and harvests), error
-    reports (with their attachment files) and the activity trail go with the
-    user through CASCADE.
+    Fields (with their cultivations, works, sprayings and harvests) and error
+    reports (with their attachment files) go with the user through CASCADE.
+    The activity trail stays anonymised (UserActivity.anonymize_for): without the
+    user link and the login, only the former account number, and it is removed
+    after ACTIVITY_RETENTION_DAYS like all other entries.
     The shared crop catalog is not personal data and stays.
     """
 
@@ -314,18 +333,11 @@ class AccountDeleteView(LoginRequiredMixin, FormView):
         kwargs["user"] = self.request.user
         return kwargs
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        user = self.request.user
-        context["field_count"] = user.fields.count()
-        context["error_report_count"] = user.error_reports.count()
-        return context
-
     def form_valid(self, form):
         user = self.request.user
         with transaction.atomic():
-            # Login attempts are stored by the typed login only, without the user link.
-            UserActivity.objects.filter(user__isnull=True, username=user.get_username()).delete()
+            UserActivity.anonymize_for(user)
+            self.request._log_deleted_user_id = user.pk
             user.delete()
         logout(self.request)
         messages.success(
@@ -390,6 +402,47 @@ class FieldFormUserMixin:
         return kwargs
 
 
+def selected_crop_filters(params):
+    """Valid crop group and crop type from the query string: (group, crop_id)."""
+    group = params.get("crop_group", "")
+    crop_id = params.get("crop", "")
+    return (
+        group if group in Crop.Category.values else "",
+        crop_id if crop_id.isdigit() else "",
+    )
+
+
+def filter_by_crop(queryset, params, crop_path):
+    """Filter by crop group and crop type; crop_path leads to the Crop, e.g.
+    "crop" for cultivations or "cultivation__crop" for harvests."""
+    group, crop_id = selected_crop_filters(params)
+    if group:
+        queryset = queryset.filter(**{f"{crop_path}__category": group})
+    if crop_id:
+        queryset = queryset.filter(**{f"{crop_path}_id": crop_id})
+    return queryset
+
+
+def crop_filter_context(params, user):
+    """Context for core/partials/crop_filters.html.
+
+    Only crop types the user grows are offered: the catalog is shared, so other
+    users' crop names would mean nothing here and would show what others grow.
+    """
+    crops = Crop.objects.filter(cultivations__field__owner=user).distinct()
+    crops = sorted(crops.only("id", "name", "category"), key=lambda c: c.name.casefold())
+    crops_by_group = [
+        {"label": label, "crops": [crop for crop in crops if crop.category == value]}
+        for value, label in Crop.Category.choices
+    ]
+    return {
+        "crop_groups": Crop.Category.choices,
+        "crops_by_group": [group for group in crops_by_group if group["crops"]],
+        "selected_crop_group": params.get("crop_group", ""),
+        "selected_crop": params.get("crop", ""),
+    }
+
+
 def group_cultivations_by_season(cultivations):
     """Group cultivations already ordered by season year (newest first)."""
     return [
@@ -424,12 +477,16 @@ class FieldListView(FieldOwnerQuerysetMixin, ListView):
             queryset = queryset.filter(
                 Q(name__icontains=query)
                 | Q(parcel_identifier__icontains=query)
-                | Q(address__icontains=query)
             )
         if soil_type:
             queryset = queryset.filter(soil_type=soil_type)
         if location_method:
             queryset = queryset.filter(location_method=location_method)
+        group, crop_id = selected_crop_filters(self.request.GET)
+        if group or crop_id:
+            # Fields where the chosen crop is (or was) grown in any season.
+            grown = filter_by_crop(Cultivation.objects.all(), self.request.GET, "crop")
+            queryset = queryset.filter(pk__in=grown.values("field_id"))
         return queryset
 
     def get_context_data(self, **kwargs):
@@ -451,6 +508,7 @@ class FieldListView(FieldOwnerQuerysetMixin, ListView):
                 "soil_type_choices": Field.SoilType.choices,
                 "location_method_choices": Field.LocationMethod.choices,
                 "querystring": query_parameters.urlencode(),
+                **crop_filter_context(self.request.GET, self.request.user),
             }
         )
         return context
@@ -466,6 +524,9 @@ class FieldDetailView(FieldOwnerQuerysetMixin, DetailView):
             "-season_year", "crop__name"
         )
         context["season_groups"] = group_cultivations_by_season(cultivations)
+        if self.object.boundary:
+            context["outline_json"] = json.dumps(self.object.boundary)
+            context["outline_area_ha"] = geometry.area_ha(self.object.boundary)
         return context
 
 
@@ -542,7 +603,31 @@ class CropListView(LoginRequiredMixin, ListView):
     http_method_names = ["get", "head", "options"]
 
     def get_queryset(self):
-        return Crop.objects.order_by(Lower("name"), "name")
+        queryset = Crop.objects.order_by(Lower("name"), "name")
+        group = self.request.GET.get("crop_group", "")
+        if group in Crop.Category.values:
+            queryset = queryset.filter(category=group)
+        query = self.request.GET.get("q", "").strip()
+        if query:
+            queryset = queryset.filter(name__icontains=query)
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        crops = list(context["crops"])
+        context.update({
+            "crop_groups": Crop.Category.choices,
+            "selected_crop_group": self.request.GET.get("crop_group", ""),
+            "query": self.request.GET.get("q", ""),
+            "groups": [
+                {"value": value, "label": label,
+                 "crops": [crop for crop in crops if crop.category == value]}
+                for value, label in Crop.Category.choices
+                if any(crop.category == value for crop in crops)
+            ],
+            "crop_count": len(crops),
+        })
+        return context
 
 
 class CropCreateView(LoginRequiredMixin, UniqueConflictMixin, CreateView):
@@ -568,14 +653,12 @@ class CultivationListView(CultivationOwnerQuerysetMixin, ListView):
             "-season_year", "field__name", "crop__name"
         )
         field_id = self.request.GET.get("field", "")
-        crop_id = self.request.GET.get("crop", "")
         status = self.request.GET.get("status", "")
         season_year, _ = parse_season_year(self.request.GET.get("season_year", ""))
 
         if field_id.isdigit():
             queryset = queryset.filter(field_id=field_id)
-        if crop_id.isdigit():
-            queryset = queryset.filter(crop_id=crop_id)
+        queryset = filter_by_crop(queryset, self.request.GET, "crop")
         if status in Cultivation.Status.values:
             queryset = queryset.filter(status=status)
         if season_year is not None:
@@ -591,10 +674,9 @@ class CultivationListView(CultivationOwnerQuerysetMixin, ListView):
             {
                 "user_fields": user_fields,
                 "has_fields": user_fields.exists(),
-                "crops": Crop.objects.order_by("name"),
                 "status_choices": Cultivation.Status.choices,
                 "selected_field": self.request.GET.get("field", ""),
-                "selected_crop": self.request.GET.get("crop", ""),
+                **crop_filter_context(self.request.GET, self.request.user),
                 "selected_status": self.request.GET.get("status", ""),
                 "selected_season_year": self.request.GET.get("season_year", ""),
                 "querystring": query_parameters.urlencode(),
@@ -726,6 +808,7 @@ class CultivationEventListView(CultivationEventOwnerMixin, ListView):
             queryset = queryset.filter(cultivation_id=cultivation_id)
         if field_id.isdigit():
             queryset = queryset.filter(cultivation__field_id=field_id)
+        queryset = filter_by_crop(queryset, params, "cultivation__crop")
         for param, _context_name, choices in self.choice_filters:
             value = params.get(param, "")
             if value in choices.values:
@@ -757,6 +840,7 @@ class CultivationEventListView(CultivationEventOwnerMixin, ListView):
                 "selected_date_to": params.get("date_to", ""),
                 "query": params.get("q", ""),
                 "querystring": query_parameters.urlencode(),
+                **crop_filter_context(params, self.request.user),
             }
         )
         for param, context_name, choices in self.choice_filters:
@@ -943,30 +1027,62 @@ class ReportDashboardView(LoginRequiredMixin, TemplateView):
             selected_field = user_fields.filter(pk=field_value).first()
             valid_field = selected_field is not None
 
-        if valid_field and valid_year:
+        params = self.request.GET
+        crop_group, crop_id = selected_crop_filters(params)
+        valid_crop = (
+            params.get("crop_group", "") == crop_group and params.get("crop", "") == crop_id
+        )
+        selected_crop = Crop.objects.filter(pk=crop_id).first() if crop_id else None
+        if crop_id and selected_crop is None:
+            valid_crop = False
+
+        if valid_field and valid_year and valid_crop:
             report = get_user_report(
                 self.request.user,
                 field=selected_field,
                 season_year=season_year,
+                crop_group=crop_group or None,
+                crop=selected_crop,
             )
         else:
             empty_queryset = Cultivation.objects.none()
             report = {
                 "totals": calculate_totals(empty_queryset),
                 "cultivation_reports": get_cultivation_reports(empty_queryset),
+                "crop_summaries": [],
             }
             report["totals"]["field_count"] = 0
 
         context.update(
             {
                 **report,
+                **crop_filter_context(params, self.request.user),
                 "user_fields": user_fields,
                 "selected_field": field_value,
                 "selected_season_year": season_value,
-                "invalid_filters": not (valid_field and valid_year),
+                "invalid_filters": not (valid_field and valid_year and valid_crop),
+                # What the report shows, in words (see report_dashboard.html).
+                "scope_field": selected_field,
+                "scope_season": season_year,
+                "scope_crop": selected_crop,
+                "scope_crop_group": Crop.Category(crop_group).label if crop_group else "",
             }
         )
         return context
+
+
+def _field_report_for_season(field, season_value):
+    """The field report for the season_year query value: (report, season_year, valid)."""
+    season_year, valid_year = parse_season_year(season_value)
+    if valid_year:
+        return get_field_report(field, season_year=season_year), season_year, True
+    report = {
+        "field": field,
+        "totals": calculate_totals(Cultivation.objects.none()),
+        "cultivation_reports": [],
+    }
+    report["totals"]["field_count"] = 1
+    return report, None, False
 
 
 class FieldReportView(LoginRequiredMixin, DetailView):
@@ -980,17 +1096,7 @@ class FieldReportView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         season_value = self.request.GET.get("season_year", "")
-        season_year, valid_year = parse_season_year(season_value)
-        if valid_year:
-            report = get_field_report(self.object, season_year=season_year)
-        else:
-            empty_queryset = Cultivation.objects.none()
-            report = {
-                "field": self.object,
-                "totals": calculate_totals(empty_queryset),
-                "cultivation_reports": [],
-            }
-            report["totals"]["field_count"] = 1
+        report, _season_year, valid_year = _field_report_for_season(self.object, season_value)
         context.update(
             {
                 **report,
@@ -999,6 +1105,32 @@ class FieldReportView(LoginRequiredMixin, DetailView):
             }
         )
         return context
+
+
+class FieldReportExportView(LoginRequiredMixin, View):
+    """Downloads the field report as PDF or Excel, for the same season as the page."""
+
+    FORMATS = {
+        "pdf": (build_field_report_pdf, "application/pdf"),
+        "xlsx": (
+            build_field_report_xlsx,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ),
+    }
+
+    def get(self, request, pk, file_format):
+        field = get_object_or_404(Field, pk=pk, owner=request.user)
+        report, season_year, valid_year = _field_report_for_season(
+            field, request.GET.get("season_year", "")
+        )
+        if not valid_year:
+            return HttpResponseBadRequest(gettext("The given year is not valid."))
+        build, content_type = self.FORMATS[file_format]
+        response = HttpResponse(build(report, season_year), content_type=content_type)
+        filename = export_filename(field, season_year, file_format)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class CultivationReportView(LoginRequiredMixin, DetailView):
