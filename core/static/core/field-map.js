@@ -4,8 +4,8 @@
 //    inputs are filled in. Shown only for the "point on a map" method.
 //    A click also finds the cadastral parcel there (/geo/parcel-at/, ULDK) and
 //    outlines it with its area; "Draw the outline" marks a field that is not one
-//    parcel. "Use this area" copies the area into the form and the outline into
-//    the hidden boundary input (Field.boundary).
+//    parcel. The area of the parcel found (or of a finished drawing) goes straight
+//    into the area input, and the outline into the hidden boundary input (Field.boundary).
 //  - [data-field-map="view"] on the field page: the saved point and outline.
 // Tiles: OpenStreetMap and the GUGiK orthophoto (both allowed in the CSP img-src).
 (function () {
@@ -135,7 +135,6 @@
         var boundaryInput = form.querySelector("[data-field-boundary]");
         var areaBox = root.querySelector("[data-map-area]");
         var areaText = root.querySelector("[data-map-area-text]");
-        var useButton = root.querySelector("[data-map-use-area]");
         var drawButton = root.querySelector("[data-map-draw]");
         var finishButton = root.querySelector("[data-map-draw-finish]");
         var clearButton = root.querySelector("[data-map-clear]");
@@ -192,9 +191,6 @@
             }
             areaText.textContent = label + " " + formatHa(areaHa(points), root);
             areaBox.hidden = false;
-            if (useButton) {
-                useButton.hidden = areaHa(points) <= 0;
-            }
         }
 
         function setShape(points, label) {
@@ -209,8 +205,9 @@
             showArea(points, label);
         }
 
+        // Puts the area and the outline of the shape shown into the form.
         function useArea() {
-            if (!shapePoints) {
+            if (!shapePoints || areaHa(shapePoints) <= 0) {
                 return;
             }
             if (areaInput) {
@@ -252,7 +249,7 @@
                         say("data-msg-parcel-none");
                     } else {
                         setShape(parcel.outline, root.getAttribute("data-label-parcel") + " " + parcel.id + ":");
-                        say("data-msg-parcel-found");
+                        useArea();
                     }
                 })
                 .catch(function () {
@@ -299,9 +296,6 @@
             finishButton.disabled = drawing.length < 3;
             if (drawing.length >= 3) {
                 showArea(drawing, drawLabel());
-                if (useButton) {
-                    useButton.hidden = true; // only after "Finish"
-                }
             }
         }
 
@@ -322,7 +316,7 @@
             var points = stopDrawing();
             if (points && points.length >= 3) {
                 setShape(points, drawLabel());
-                say("data-msg-drawn");
+                useArea();
             }
         }
 
@@ -444,9 +438,6 @@
             });
         }
 
-        if (useButton) {
-            useButton.addEventListener("click", useArea);
-        }
         if (drawButton && finishButton) {
             drawButton.addEventListener("click", startDrawing);
             finishButton.addEventListener("click", finishDrawing);
