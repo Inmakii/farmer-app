@@ -1,6 +1,6 @@
 {# Map of a field (Leaflet, core/static/core/field-map.js). mode="pick": search, #}
 {# "my location" and a draggable marker that fills the latitude and longitude inputs; #}
-{# a click also outlines the cadastral parcel with its area, and the outline can be #}
+{# a click also outlines the cadastral parcel and puts its area into the form; the outline can be #}
 {# drawn by hand. mode="view": a small map with the saved point and outline. #}
 {# Needs field_map_scripts.html. #}
 {% load i18n static %}
@@ -19,11 +19,9 @@
      data-label-drawn="{% translate "Drawn outline" %}"
      data-label-saved="{% translate "Saved outline" %}"
      data-msg-parcel-searching="{% translate "Point chosen. Looking for the parcel there…" %}"
-     data-msg-parcel-found="{% translate "The parcel is outlined on the map. If it is your field, use its area; if the field is only part of it, draw the outline." %}"
      data-msg-parcel-none="{% translate "No parcel was found at this point. You can draw the outline of the field yourself." %}"
      data-msg-parcel-unavailable="{% translate "The parcel register is not available right now. You can draw the outline of the field yourself." %}"
      data-msg-draw="{% translate "Click the corners of the field one by one, then press “Finish”." %}"
-     data-msg-drawn="{% translate "Outline drawn. Press “Use this area” to put it into the form." %}"
      data-msg-area-used="{% translate "The area and the outline are in the form. Save the field to keep them." %}"
      data-msg-cleared="{% translate "The outline was removed. Save the field to keep the change." %}"
      data-msg-searching="{% translate "Searching…" %}"
@@ -51,7 +49,6 @@
         </div>
         <div class="map-area" data-map-area hidden>
             <p><strong data-map-area-text></strong></p>
-            <button class="button" type="button" data-map-use-area>{% translate "Use this area" %}</button>
         </div>
         <p class="field-hint map-picker-status" data-map-status aria-live="polite">{% translate "Click the map where the field is. You can drag the marker afterwards; the coordinates fill in by themselves." %}</p>
     {% else %}
